@@ -1,18 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { getProductImageUrl } from '../utils/productImage';
 import { TranslateTree } from '../context/LanguageProvider';
-import { useShop } from '../context/useShop';
 
 function ProductCard({ product, addToCart }) {
-  const { user, queueCartItem } = useShop();
   const navigate = useNavigate();
   const outOfStock = Number(product.stock || 0) <= 0;
   const handleAddToCart = () => {
-    if (!user) {
-      queueCartItem(product);
-      navigate(`/register?next=${encodeURIComponent('/cart')}`);
-      return;
-    }
     addToCart(product);
   };
 

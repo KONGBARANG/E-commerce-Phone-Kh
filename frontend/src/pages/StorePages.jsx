@@ -175,14 +175,14 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
 
 export function ProductDetailsPage() {
   const { id } = useParams();
-  const { products, addToCart, queueCartItem, user, loading } = useShop();
+  const { products, addToCart, loading } = useShop();
   const product = products.find((item) => item._id === id);
   if (loading) return <TranslateTree><main className="empty-state"><p className="loading-note">កំពុងទាញព័ត៌មានផលិតផល...</p></main></TranslateTree>;
   if (!product) return <TranslateTree><div className="empty-state"><h2>រកមិនឃើញផលិតផល</h2><Link className="button-primary" to="/products">ត្រឡប់ទៅផលិតផល</Link></div></TranslateTree>;
-  return <ProductDetails key={product._id} product={product} addToCart={addToCart} queueCartItem={queueCartItem} user={user} />;
+  return <ProductDetails key={product._id} product={product} addToCart={addToCart} />;
 }
 
-function ProductDetails({ product, addToCart, queueCartItem, user }) {
+function ProductDetails({ product, addToCart }) {
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
@@ -191,13 +191,8 @@ function ProductDetails({ product, addToCart, queueCartItem, user }) {
   const images = [...new Set([product.image, ...(product.images || [])].filter(Boolean))].slice(0, 4);
   const stock = Number(product.stock || 0);
   const outOfStock = stock <= 0;
-  const addSelectedToCart = (destination) => {
+  const addSelectedToCart = () => {
     if (outOfStock) return null;
-    if (!user) {
-      queueCartItem(product, quantity, selectedColor);
-      navigate(`/register?next=${encodeURIComponent(destination)}`);
-      return null;
-    }
     return addToCart(product, quantity, selectedColor);
   };
 
@@ -228,8 +223,8 @@ function ProductDetails({ product, addToCart, queueCartItem, user }) {
           <p className="detail-description">{product.description || 'ផលិតផលគុណភាពខ្ពស់ មានការធានាពេញលេញ និងរួចរាល់សម្រាប់ដឹកជញ្ជូន។'}</p>
           {product.colors?.length > 0 && <fieldset className="color-options"><legend>ជ្រើសរើសពណ៌ <span>{selectedColor}</span></legend><div>{product.colors.map((color) => <button className={selectedColor === color ? 'selected' : ''} type="button" onClick={() => { setSelectedColor(color); setSelectedImage(0); }} aria-pressed={selectedColor === color} key={color}>{color}</button>)}</div></fieldset>}
           <div className="spec-grid">{product.category === 'Chargers' ? <div><small>កម្លាំងសាក / លក្ខណៈ</small><b>{product.storage || '—'}</b></div> : <><div><small>អង្គផ្ទុកទិន្នន័យ</small><b>{product.storage || '—'}</b></div><div><small>RAM</small><b>{product.ram || '—'}</b></div></>}<div><small>ស្តុក</small><b>{product.stock > 0 ? `${product.stock} គ្រឿង` : 'ទាក់ទងមកយើង'}</b></div></div>
-          <div className="detail-buy"><div className="quantity-picker"><button aria-label="បន្ថយចំនួន" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button><span>{quantity}</span><button aria-label="បង្កើនចំនួន" disabled={quantity >= stock} onClick={() => setQuantity(Math.min(stock, quantity + 1))}>＋</button></div><button className="button-primary" disabled={outOfStock} onClick={() => addSelectedToCart('/cart')}>{outOfStock ? 'អស់ស្តុក' : 'បន្ថែមទៅកន្ត្រក'}</button></div>
-          <button className="button-outline full-button" disabled={outOfStock} onClick={async () => { const updated = await addSelectedToCart('/checkout'); if (updated) navigate('/checkout'); }}>{outOfStock ? 'អស់ស្តុក' : 'ទិញឥឡូវនេះ'}</button>
+          <div className="detail-buy"><div className="quantity-picker"><button aria-label="បន្ថយចំនួន" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button><span>{quantity}</span><button aria-label="បង្កើនចំនួន" disabled={quantity >= stock} onClick={() => setQuantity(Math.min(stock, quantity + 1))}>＋</button></div><button className="button-primary" disabled={outOfStock} onClick={() => addSelectedToCart()}>{outOfStock ? 'អស់ស្តុក' : 'បន្ថែមទៅកន្ត្រក'}</button></div>
+          <button className="button-outline full-button" disabled={outOfStock} onClick={async () => { const updated = await addSelectedToCart(); if (updated) navigate('/checkout'); }}>{outOfStock ? 'អស់ស្តុក' : 'ទិញឥឡូវនេះ'}</button>
         </div>
       </div>
     </main></TranslateTree>

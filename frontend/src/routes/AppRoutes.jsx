@@ -35,7 +35,7 @@ function AppRoutes() {
       <Route path="/chargers" element={<ProductsPage categoryDefault="Chargers" />} />
       <Route path="/search" element={<ProductsPage search />} />
       <Route path="/products/:id" element={<ProductDetailsPage />} />
-      <Route path="/cart" element={<RequireUser><CartPage /></RequireUser>} />
+      <Route path="/cart" element={<CartPage />} />
       <Route path="/checkout" element={<RequireUser><CheckoutPage /></RequireUser>} />
       <Route path="/order-complete/:id" element={<OrderCompletePage />} />
       <Route path="/login" element={<LoginPage />} />

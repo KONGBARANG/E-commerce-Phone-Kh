@@ -41,6 +41,15 @@ const cartView = async (cart) => {
 const getOrCreateCart = async (req, res) => {
   const providedToken = req.get('x-cart-token');
   let cart = await getCartForRequest(req);
+  if (req.user && providedToken) {
+    const guestCart = await Cart.findOne({ tokenHash: hashToken(providedToken), user: null });
+    if (guestCart) {
+      guestCart.user = req.user._id;
+      guestCart.expiresAt = undefined;
+      await guestCart.save();
+      cart = cart ? await getCartForRequest(req) : guestCart;
+    }
+  }
   let token;
   if (!cart) {
     const tokenAlreadyUsed = providedToken && await Cart.exists({ tokenHash: hashToken(providedToken) });
