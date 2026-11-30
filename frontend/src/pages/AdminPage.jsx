@@ -307,8 +307,8 @@ function AdminPage() {
     {[
       ['ប្រាក់ចំណូលសរុប', `$${sales.toLocaleString()}`, 'sales', 'តែការកុម្ម៉ង់ដែលបានបញ្ជាក់ថាបង់ប្រាក់'],
       ['ការកុម្ម៉ង់', adminSummary?.orderCount || 0, 'orders', 'ការកុម្ម៉ង់សរុប'],
-      ['ផលិតផល', adminSummary?.productCount || 0, 'products', 'ក្នុង Database'],
-      ['អ្នកប្រើប្រាស់', adminSummary?.userCount || 0, 'users', 'គណនីក្នុង Database'],
+      ['ផលិតផល', adminSummary?.productCount || 0, 'products', 'ទំនិញ'],
+      ['អ្នកប្រើប្រាស់', adminSummary?.userCount || 0, 'users', 'គណនី'],
     ].map(([title, value, icon, note]) => <div className="admin-stat" key={title}>
       <div><span>{title}</span><i>
         {icon === 'sales' && <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 10 11l4 4 6-8" /><path d="M14 7h6v6" /></svg>}
@@ -318,7 +318,7 @@ function AdminPage() {
       </i></div>
       <strong>{value}</strong><small>{note}</small>
     </div>)}
-  </div><div className="admin-panels"><section className="admin-panel"><div className="panel-heading"><div><h2>ការកុម្ម៉ង់ថ្មីៗ</h2><p>មើលការកុម្ម៉ង់ថ្មីបំផុត</p></div><Link to="/admin/orders">មើលទាំងអស់ →</Link></div>{orders.length ? orders.slice(0, 5).map((order) => <div className="admin-recent-order" key={order._id}><div className="order-initial">{(order.user?.name || order.customer)?.charAt(0) || 'C'}</div><div><b>{order.user?.name || order.customer}</b><small>{order.user?.email || order.email || 'អតិថិជនភ្ញៀវ'} · {order.orderNumber} · {order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់'}</small></div><strong>${order.total}</strong></div>) : <div className="admin-empty">ការកុម្ម៉ង់ថ្មីនឹងបង្ហាញនៅទីនេះ។</div>}</section><section className="admin-panel quick-actions"><h2>សកម្មភាពរហ័ស</h2><p>តំណភ្ជាប់ទៅការគ្រប់គ្រងហាងរបស់អ្នក</p><Link to="/admin/products">＋ បន្ថែមផលិតផលថ្មី</Link>    <Link to="/admin/orders">▤ ពិនិត្យការកុម្ម៉ង់</Link><Link to="/admin/reports">▥ មើលរបាយការណ៍</Link></section></div></>;
+  </div><div className="admin-panels"><section className="admin-panel"><div className="panel-heading"><div><h2>ការកុម្ម៉ង់ថ្មីៗ</h2></div><Link to="/admin/orders">មើលទាំងអស់</Link></div>{orders.length ? orders.slice(0, 5).map((order) => <div className="admin-recent-order" key={order._id}><div className="order-initial">{(order.user?.name || order.customer)?.charAt(0) || 'C'}</div><div><b>{order.user?.name || order.customer}</b><small>{order.user?.email || order.email || 'អតិថិជនភ្ញៀវ'} · {order.orderNumber} · {order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់'}</small></div><strong>${order.total}</strong></div>) : <div className="admin-empty">ការកុម្ម៉ង់ថ្មីនឹងបង្ហាញនៅទីនេះ។</div>}</section><section className="admin-panel quick-actions"><h2>សកម្មភាពរហ័ស</h2><Link to="/admin/products">បន្ថែមផលិតផលថ្មី</Link>    <Link to="/admin/orders">ពិនិត្យការកុម្ម៉ង់</Link><Link to="/admin/reports">មើលរបាយការណ៍</Link></section></div></>;
 
   const removeProductFromStore = async (id) => {
     try {
@@ -620,7 +620,6 @@ function AdminPage() {
               <div className="account-avatar">{user?.profileImage ? <img src={user.profileImage} alt="" /> : user?.name?.charAt(0) || 'A'}</div>
               <span className="admin-user-copy"><b>{user?.name || 'អ្នកគ្រប់គ្រង'}</b><small>Admin</small></span>
             </div>
-            <Link to="/">← ត្រឡប់ទៅហាង</Link>
           </div>
         </aside>
         <section className="admin-main">
@@ -650,7 +649,6 @@ function AdminPage() {
             {error && <div className="form-error">{error}</div>}
             {content}
           </div>
-          <p className="admin-demo-note">ការគ្រប់គ្រង និងទិន្នន័យត្រូវបានរក្សាទុកក្នុង MongoDB។</p>
         </section>
         {receiptPreview && <div className="receipt-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setReceiptPreview(null); }}><section className="receipt-modal" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title"><header><div><h2 id="receipt-modal-title">បង្កាន់ដៃទូទាត់ · {receiptPreview.orderNumber}</h2><p>សូមផ្ទៀងផ្ទាត់ប្រតិបត្តិការធនាគារ មុនសម្គាល់ថាបានបង់។</p></div><button type="button" onClick={() => setReceiptPreview(null)} aria-label="បិទបង្កាន់ដៃ">×</button></header><img src={receiptPreview.paymentReceipt} alt={`បង្កាន់ដៃទូទាត់ ${receiptPreview.orderNumber}`} /></section></div>}
         {refundPreview && <div className="receipt-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) setRefundPreview(null); }}><section className="receipt-modal" role="dialog" aria-modal="true" aria-labelledby="refund-qr-title"><header><div><h2 id="refund-qr-title">QR ទទួលប្រាក់ត្រឡប់ · {refundPreview.orderNumber}</h2><p>ផ្ទេរប្រាក់ទៅ QR នេះ រួចចុចបញ្ជាក់ថា Admin បានបាញ់ប្រាក់។ User នឹងបញ្ជាក់ការទទួលបន្ទាប់ពីពិនិត្យគណនី។</p></div><button type="button" onClick={() => setRefundPreview(null)} aria-label="បិទ QR">×</button></header><img src={refundPreview.refundQr} alt={`QR ទទួលប្រាក់ត្រឡប់ ${refundPreview.orderNumber}`} /><button className="button-primary cancel-submit-button" type="button" onClick={() => confirmRefund(refundPreview.orderNumber)}>បានបាញ់ប្រាក់រួច · ជូនដំណឹង User</button></section></div>}

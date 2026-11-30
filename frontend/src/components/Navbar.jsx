@@ -1,18 +1,61 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../context/useShop';
 import CartIcon from './CartIcon';
 import LanguagePicker from './LanguagePicker';
 import { TranslateTree } from '../context/LanguageProvider';
+import { addMySearchHistory, deleteMySearchHistory, fetchMySearchHistory } from '../services/api';
 
 function Navbar({ theme, themeMode, setThemeMode }) {
   const { cartCount, user } = useShop();
   const [query, setQuery] = useState('');
+  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchFocused, setSearchFocused] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const search = (event) => {
+
+  useEffect(() => {
+    if (!user) {
+      setSearchHistory([]);
+      return undefined;
+    }
+    let active = true;
+    const refreshHistory = () => fetchMySearchHistory()
+      .then((history) => { if (active) setSearchHistory(history); })
+      .catch(() => { if (active) setSearchHistory([]); });
+    refreshHistory();
+    window.addEventListener('phonekh-search-history-changed', refreshHistory);
+    return () => {
+      active = false;
+      window.removeEventListener('phonekh-search-history-changed', refreshHistory);
+    };
+  }, [user]);
+
+  const runSearch = async (event, value = query) => {
     event.preventDefault();
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
+    const keyword = value.trim();
+    if (!keyword) return;
+    if (user) {
+      try {
+        setSearchHistory(await addMySearchHistory(keyword));
+      } catch {
+        // Search remains available if history storage fails.
+      }
+    }
+    setSearchFocused(false);
+    navigate(`/search?q=${encodeURIComponent(keyword)}`);
+  };
+
+  const removeHistory = async (event, id) => {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      const history = await deleteMySearchHistory(id);
+      setSearchHistory(history);
+      window.dispatchEvent(new Event('phonekh-search-history-changed'));
+    } catch {
+      // Keep the existing list visible if deletion fails.
+    }
   };
 
   return (
@@ -29,17 +72,29 @@ function Navbar({ theme, themeMode, setThemeMode }) {
           <NavLink to="/about" className={({ isActive }) => isActive ? 'active' : ''}>អំពីយើង</NavLink>
           <NavLink to="/contact" className={({ isActive }) => isActive ? 'active' : ''}>ទំនាក់ទំនង</NavLink>
         </nav>
-        <form className="search-box" onSubmit={search}>
+        <form className="search-box" onSubmit={runSearch}>
           <span aria-hidden="true">⌕</span>
           <input
             aria-label="ស្វែងរកផលិតផល"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onFocus={() => {
+              setSearchFocused(true);
+              if (user) fetchMySearchHistory().then(setSearchHistory).catch(() => {});
+            }}
+            onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
             placeholder="ស្វែងរកទូរស័ព្ទ និងគ្រឿងបន្លាស់..."
           />
-          {query && (
+          {(query || (searchFocused && searchHistory.length)) && (
             <div className="search-suggestions">
-              <button type="submit">ស្វែងរក “{query}”</button>
+              {query && <button type="submit">ស្វែងរក “{query}”</button>}
+              {searchFocused && !query && searchHistory.length > 0 && <div className="search-history-list">
+                <small>ប្រវត្តិស្វែងរក</small>
+                {searchHistory.map((item) => <div className="search-history-item" key={item._id}>
+                  <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={(event) => runSearch(event, item.query)}>⌕ {item.query}</button>
+                  <button type="button" aria-label={`លុប ${item.query}`} onMouseDown={(event) => event.preventDefault()} onClick={(event) => removeHistory(event, item._id)}>×</button>
+                </div>)}
+              </div>}
             </div>
           )}
         </form>
