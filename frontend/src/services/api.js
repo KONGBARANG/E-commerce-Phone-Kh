@@ -98,6 +98,11 @@ export const fetchCurrentUser = () => request('/auth/me', { auth: true });
 export const updateUserProfile = (profile) => request('/auth/profile', { method: 'PATCH', body: profile, auth: true });
 export const submitContactMessage = (details) => request('/contact', { method: 'POST', body: details, auth: true });
 export const fetchMyContactMessages = () => request('/contact/mine', { auth: true });
+export const fetchMySearchHistory = () => request('/search-history/mine', { auth: true });
+export const addMySearchHistory = (query) =>
+  request('/search-history/mine', { method: 'POST', body: { query }, auth: true });
+export const deleteMySearchHistory = async (id) =>
+  request(`/search-history/mine/${encodeURIComponent(id)}`, { method: 'DELETE', auth: true });
 export const replyToMyContactMessage = (id, body) =>
   request(`/contact/mine/${encodeURIComponent(id)}/reply`, { method: 'POST', body: { body }, auth: true });
 export const fetchAdminContactMessages = () => request('/contact/admin', { auth: true });

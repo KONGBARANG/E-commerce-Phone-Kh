@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import ProductCard from '../components/ProductCard';
 import CartIcon from '../components/CartIcon';
 import { useShop } from '../context/useShop';
-import { fetchMyContactMessages, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
+import { deleteMySearchHistory, fetchMyContactMessages, fetchMySearchHistory, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
 import { getProductImageUrl } from '../utils/productImage';
 import { TranslateTree } from '../context/LanguageProvider';
 import { QRCodeSVG } from 'qrcode.react';
@@ -259,7 +259,7 @@ export function CartPage() {
       {loading ? <p className="loading-note">កំពុងទាញកន្ត្រកពី Database...</p> : cart.length === 0 ? <div className="empty-state"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រករបស់អ្នកនៅទទេ</h2><p>ស្វែងរកផលិតផលដែលអ្នកចូលចិត្ត ហើយបន្ថែមចូលកន្ត្រក។</p><Link className="button-primary" to="/products">ចាប់ផ្ដើមទិញទំនិញ</Link></div> :
         <div className="cart-layout"><section className="cart-table"><div className="cart-table-head"><span>ផលិតផល</span><span>តម្លៃ</span><span>ចំនួន</span><span>សរុប</span></div>
           {cart.map((item) => <div className="cart-row" key={`${item._id}-${item.selectedColor}`}><div className="cart-product"><Link to={`/products/${item._id}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /></Link><div><Link to={`/products/${item._id}`}><b>{item.name}</b></Link><small>{[item.brand, item.storage, item.selectedColor && `ពណ៌ ${item.selectedColor}`].filter(Boolean).join(' · ') || 'ផលិតផលមានគុណភាព'}</small><button className="remove-link" onClick={() => removeFromCart(item)}>ដកចេញ</button></div></div><span>{money(item.price)}</span><div className="quantity-picker"><button onClick={() => updateQuantity(item, item.quantity - 1)}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item, item.quantity + 1)}>＋</button></div><b>{money(item.price * item.quantity)}</b></div>)}
-          <Link className="continue-link" to="/products">← បន្តការទិញទំនិញ</Link>
+          <Link className="continue-link" to="/products">បន្តការទិញទំនិញ</Link>
         </section>
         <aside className="order-summary"><h2>សរុបការកុម្ម៉ង់</h2><div className="coupon-box"><label htmlFor="coupon">លេខកូដបញ្ចុះតម្លៃ</label><div><input id="coupon" value={activeCouponCode} onChange={(event) => { setCoupon(event.target.value); setCouponEdited(true); }} placeholder="បញ្ចូលកូដ" /><button type="button" onClick={applyCoupon}>អនុវត្ត</button></div>{user?.welcomeCouponCode && <small>លេខកូដស្វាគមន៍៖ បញ្ចុះ $50 លើសរុបផលិតផលចាប់ពី $500 និងប្រើបាន ២ ដង។</small>}{couponMessage && <small className={discount && !couponBelowMinimum ? 'success-text' : 'error-text'}>{couponBelowMinimum ? `កូដនេះត្រូវការសរុបផលិតផលយ៉ាងតិច ${money(discountMinimumSubtotal)}។` : couponMessage}</small>}</div><div className="summary-line"><span>សរុបរង</span><b>{money(cartTotal)}</b></div>{applicableDiscount > 0 && <div className="summary-line discount-line"><span>បញ្ចុះតម្លៃ{discountCode ? ` (${discountCode})` : ''}</span><b>−{money(applicableDiscount)}</b></div>}<div className="summary-line"><span>ដឹកជញ្ជូន</span><b>{shipping ? money(shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="summary-total"><span>សរុប</span><b>{money(cartTotal - applicableDiscount + shipping)}</b></div><Link className="button-primary full-button" to={`/checkout${discountCode ? `?coupon=${encodeURIComponent(discountCode)}` : ''}`}>បន្តទៅការទូទាត់</Link><p className="secure-note">🔒 ការទូទាត់ប្រកបដោយសុវត្ថិភាព</p></aside></div>}
     </main></TranslateTree>
@@ -441,8 +441,8 @@ export function LoginPage({ register = false }) {
     }
   };
   const authSwitchPath = `${register ? '/login' : '/register'}?next=${encodeURIComponent(nextPath)}`;
-  return <TranslateTree><main className="auth-page"><div className="auth-art"><span className="eyebrow">PHONE KH MEMBERS</span><h2>ពិភពបច្ចេកវិទ្យា<br />ចាប់ផ្ដើមពីទីនេះ</h2><p>ចូលរួមជាមួយ PHONE KH និងទទួលបានបទពិសោធន៍ទិញទំនិញកាន់តែងាយស្រួល។</p><div className="auth-art-mark">P<span>K</span></div></div><form className="auth-form" onSubmit={submit}><span className="eyebrow">{register ? 'បង្កើតគណនីថ្មី' : 'សូមស្វាគមន៍ត្រឡប់មកវិញ'}</span><h1>{register ? 'ចូលរួមជាមួយយើង' : 'ចូលគណនីរបស់អ្នក'}</h1><p>{nextPath === '/cart' || nextPath.startsWith('/checkout') ? 'សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីបន្តការទិញទំនិញរបស់អ្នក។' : 'បញ្ចូលព័ត៌មានរបស់អ្នកដើម្បីបន្ត'}</p>{error && <div className="form-error">{error}</div>}
-    {register && <label>ឈ្មោះពេញ<input required name="name" placeholder="ឈ្មោះរបស់អ្នក" /></label>}<label>អ៊ីមែល<input required name="email" type="email" placeholder="you@example.com" /></label>{register && <label>លេខទូរស័ព្ទ<input name="phone" type="tel" placeholder="+855 69 601 345" /></label>}<label>ពាក្យសម្ងាត់<input required name="password" type="password" minLength="6" placeholder="យ៉ាងតិច 6 តួអក្សរ" /></label><button className="button-primary full-button" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : register ? 'បង្កើតគណនី' : 'ចូលគណនី'}</button><div className="auth-switch">{register ? 'មានគណនីរួចហើយ?' : 'មិនទាន់មានគណនី?'} <Link to={authSwitchPath}>{register ? 'ចូលគណនី' : 'ចុះឈ្មោះឥឡូវនេះ'}</Link></div><small className="demo-notice">គណនី និងពាក្យសម្ងាត់ត្រូវបានផ្ទៀងផ្ទាត់ និងរក្សាទុកដោយ backend។</small></form></main></TranslateTree>;
+  return <TranslateTree><main className="auth-page"><div className="auth-art"><span className="eyebrow">PHONE KH MEMBERS</span><h2>ពិភពបច្ចេកវិទ្យា<br />ចាប់ផ្ដើមពីទីនេះ</h2><p>ចូលរួមជាមួយ PHONE KH និងទទួលបានបទពិសោធន៍ទិញទំនិញកាន់តែងាយស្រួល។</p><div className="auth-art-mark">P<span>K</span></div></div><form className="auth-form" onSubmit={submit}><h1>{register ? 'ចូលរួមជាមួយយើង' : 'ចូលគណនីរបស់អ្នក'}</h1><p>{nextPath === '/cart' || nextPath.startsWith('/checkout') ? 'សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីបន្តការទិញទំនិញរបស់អ្នក។' : 'បញ្ចូលព័ត៌មានរបស់អ្នកដើម្បីបន្ត'}</p>{error && <div className="form-error">{error}</div>}
+    {register && <label>ឈ្មោះពេញ<input required name="name" placeholder="ឈ្មោះរបស់អ្នក" /></label>}<label>អ៊ីមែល<input required name="email" type="email" placeholder="you@example.com" /></label>{register && <label>លេខទូរស័ព្ទ<input name="phone" type="tel" placeholder="+855 69 601 345" /></label>}<label>ពាក្យសម្ងាត់<input required name="password" type="password" minLength="6" placeholder="យ៉ាងតិច 6 តួអក្សរ" /></label><button className="button-primary full-button" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : register ? 'បង្កើតគណនី' : 'ចូលគណនី'}</button><div className="auth-switch">{register ? 'មានគណនីរួចហើយ?' : 'មិនទាន់មានគណនី?'} <Link to={authSwitchPath}>{register ? 'ចូលគណនី' : 'ចុះឈ្មោះឥឡូវនេះ'}</Link></div></form></main></TranslateTree>;
 }
 
 export function AccountPage() {
@@ -466,10 +466,17 @@ export function AccountPage() {
   const [contactMessagesError, setContactMessagesError] = useState('');
   const [contactReplyDrafts, setContactReplyDrafts] = useState({});
   const [replyingToContactMessage, setReplyingToContactMessage] = useState('');
+  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchHistoryError, setSearchHistoryError] = useState('');
   const profileImageInput = useRef(null);
   useEffect(() => {
     if (!user) return undefined;
     let active = true;
+    const refreshSearchHistory = () => fetchMySearchHistory()
+      .then((history) => { if (active) setSearchHistory(history); })
+      .catch((requestError) => { if (active) setSearchHistoryError(requestError.message); });
+    refreshSearchHistory();
+    window.addEventListener('phonekh-search-history-changed', refreshSearchHistory);
     const loadContactMessages = async () => {
       try {
         const messages = await fetchMyContactMessages();
@@ -485,6 +492,7 @@ export function AccountPage() {
     const interval = window.setInterval(loadContactMessages, 15000);
     return () => {
       active = false;
+      window.removeEventListener('phonekh-search-history-changed', refreshSearchHistory);
       window.clearInterval(interval);
     };
   }, [user]);
@@ -605,7 +613,7 @@ export function AccountPage() {
   };
   return (
     <TranslateTree><main className="content-wrap account-page">
-      <PageIntro eyebrow="គណនីរបស់អ្នក" title={`សួស្តី ${user.name}`} description="គ្រប់គ្រងព័ត៌មានគណនី និងតាមដានការកុម្ម៉ង់របស់អ្នក។" />
+      <PageIntro title={`សួស្តី ${user.name}`} description="គ្រប់គ្រងព័ត៌មានគណនី និងតាមដានការកុម្ម៉ង់របស់អ្នក។" />
       <div className="account-layout">
         <aside className="account-card">
           <form className="profile-image-form" onSubmit={saveProfileImage}>
@@ -625,19 +633,36 @@ export function AccountPage() {
           </form>
           <div className="account-menu">
             <span className="active"><svg className="account-menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>ទិដ្ឋភាពគណនី</span>
-            <a href="#orders">▤ ប្រវត្តិការកុម្ម៉ង់</a>
-            {user.role === 'admin' && <Link className="account-admin-link" to="/admin"><svg className="account-menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></svg>ផ្ទាំងគ្រប់គ្រង Admin<span aria-hidden="true">→</span></Link>}
-            <button onClick={async () => { await signOut(); navigate('/'); }}>↪ ចាកចេញ</button>
+            {user.role === 'admin' && <Link className="account-admin-link" to="/admin"><svg className="account-menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></svg>ផ្ទាំងគ្រប់គ្រង Admin<span aria-hidden="true"></span></Link>}
+            <button onClick={async () => { await signOut(); navigate('/'); }}>ចាកចេញ</button>
           </div>
         </aside>
         <section className="account-orders" id="orders">
-          <div className="section-heading"><div><h2>ការកុម្ម៉ង់របស់ខ្ញុំ</h2><p>តាមដាន និងមើលប្រវត្តិការទិញរបស់អ្នក</p></div><Link className="text-link" to="/products">ទិញទំនិញ →</Link></div>
+          <div className="account-search-history">
+            <div className="section-heading"><div><h2>ប្រវត្តិស្វែងរក</h2><p>ពាក្យស្វែងរកដែលអ្នកបានរក្សាទុកនៅក្នុងគណនី</p></div></div>
+            {searchHistoryError && <p className="form-error" role="alert">{searchHistoryError}</p>}
+            {searchHistory.length ? <div className="account-search-history-list">
+              {searchHistory.map((item) => <div className="account-search-history-item" key={item._id}>
+                <Link to={`/search?q=${encodeURIComponent(item.query)}`}><span aria-hidden="true">⌕</span><b>{item.query}</b><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time></Link>
+                <button type="button" aria-label={`លុបប្រវត្តិស្វែងរក ${item.query}`} onClick={async () => {
+                  try {
+                    const history = await deleteMySearchHistory(item._id);
+                    setSearchHistory(history);
+                    window.dispatchEvent(new Event('phonekh-search-history-changed'));
+                  } catch (requestError) {
+                    setSearchHistoryError(requestError.message);
+                  }
+                }}>×</button>
+              </div>)}
+            </div> : !searchHistoryError && <p className="account-orders-empty">មិនទាន់មានប្រវត្តិស្វែងរកទេ។</p>}
+          </div>
+          <div className="section-heading"><div><h2>ការកុម្ម៉ង់របស់ខ្ញុំ</h2><p>តាមដាន និងមើលប្រវត្តិការទិញរបស់អ្នក</p></div><Link className="text-link" to="/products">ទិញទំនិញ</Link></div>
           {cancellationNotice && <p className="success-box" role="status">{cancellationNotice}</p>}
           {cancellationError && !cancellationOrder && <p className="form-error" role="alert">{cancellationError}</p>}
           {orders.length ? orders.map((order) => <div className="account-order" key={order._id}><div><small>លេខកុម្ម៉ង់</small><b>{order.orderNumber}</b></div><div><small>កាលបរិច្ឆេទ</small><b>{new Date(order.createdAt).toLocaleDateString()}</b></div><div><small>សរុប</small><b>{money(order.total)}</b></div><span className="status-pill">{order.status === 'Pending' ? 'រង់ចាំ' : order.status === 'Processing' ? 'កំពុងរៀបចំ' : order.status === 'Completed' ? 'ដល់ទីតាំង · រង់ចាំទទួល' : order.status === 'Received' ? 'បានទទួលទំនិញ' : 'បានបោះបង់'}</span>{order.status === 'Completed' && <button className="button-primary refund-received-button" type="button" disabled={receiptConfirmationOrder === order.orderNumber} onClick={() => acknowledgeOrderReceived(order.orderNumber)}>{receiptConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលទំនិញ'}</button>}{order.refundStatus === 'Requested' && <span className="refund-status">កំពុងរង់ចាំ Admin បាញ់ប្រាក់</span>}{['Sent', 'Completed'].includes(order.refundStatus) && <><span className="refund-status">Admin បានបាញ់ប្រាក់ · សូមពិនិត្យគណនី</span><button className="button-primary refund-received-button" type="button" disabled={refundConfirmationOrder === order.orderNumber} onClick={() => acknowledgeRefund(order.orderNumber)}>{refundConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលប្រាក់'}</button></>}{order.refundStatus === 'Received' && <span className="refund-status complete">បានទទួលប្រាក់សងវិញ</span>}{['Pending', 'Processing'].includes(order.status) && <button className="table-action account-cancel-button" type="button" onClick={() => { setCancellationOrder(order); setCancellationError(''); setCancellationNotice(''); }}>បោះបង់ការកុម្ម៉ង់</button>}</div>) : null}
           {!orders.length && <p className="account-orders-empty">មិនទាន់មានការកុម្ម៉ង់ទេ។</p>}
           <div className="account-message-threads">
-            <div className="section-heading"><div><h2>សាររបស់ខ្ញុំ</h2><p>សំណើដែលអ្នកបានផ្ញើ និងចម្លើយពី PHONE KH</p></div><Link className="text-link" to="/contact">ផ្ញើសារថ្មី →</Link></div>
+            <div className="section-heading"><div><h2>សាររបស់ខ្ញុំ</h2><p>សំណើដែលអ្នកបានផ្ញើ និងចម្លើយពី PHONE KH</p></div><Link className="text-link" to="/contact">ផ្ញើសារថ្មី</Link></div>
             {contactMessagesError && <p className="form-error" role="alert">{contactMessagesError}</p>}
             {contactMessages.length ? contactMessages.map((message) => <article className="account-message-thread" key={message._id}><div className="account-message-thread-heading"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time>{message.status === 'Replied' && <span>បានឆ្លើយតបពី Admin</span>}</div><div className="account-message-bubble customer"><b>សាររបស់អ្នក</b><p>{message.message}</p></div>{message.replies?.map((reply, index) => <div className={`account-message-bubble ${reply.authorRole === 'admin' ? 'admin' : 'customer'}`} key={`${message._id}-${reply.createdAt || index}`}><b>{reply.authorRole === 'admin' ? 'ចម្លើយពី PHONE KH' : 'សាររបស់អ្នក'}</b><time dateTime={reply.createdAt}>{new Date(reply.createdAt).toLocaleString()}</time><p>{reply.body}</p></div>)}<form className="account-message-reply" onSubmit={(event) => sendContactReply(event, message._id)}><textarea value={contactReplyDrafts[message._id] || ''} maxLength="5000" rows="2" required placeholder="សរសេរសារឆ្លើយតប..." onChange={(event) => setContactReplyDrafts((current) => ({ ...current, [message._id]: event.target.value }))} /><button className="button-primary" type="submit" disabled={replyingToContactMessage === message._id || !contactReplyDrafts[message._id]?.trim()}>{replyingToContactMessage === message._id ? 'កំពុងផ្ញើ...' : 'ផ្ញើចម្លើយ'}</button></form></article>) : !contactMessagesError && <p className="account-orders-empty">មិនទាន់មានសារទេ។</p>}
           </div>

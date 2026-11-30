@@ -11,6 +11,7 @@ const cartRoutes = require('./routes/cartRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const couponRoutes = require('./routes/couponRoutes');
 const contactRoutes = require('./routes/contactRoutes');
+const searchHistoryRoutes = require('./routes/searchHistoryRoutes');
 const seedProducts = require('./data/seedProducts');
 const { seedAdmin } = require('./controllers/authController');
 
@@ -36,6 +37,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/search-history', searchHistoryRoutes);
 
 app.get('/', (_req, res) => res.send('PHONE KH API is running...'));
 app.use('/api', (_req, res) => res.status(404).json({ message: 'API route not found.' }));
