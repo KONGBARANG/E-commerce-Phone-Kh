@@ -130,7 +130,7 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
 
   return (
     <TranslateTree><main className="content-wrap listing-page">
-      <PageIntro eyebrow={search ? 'លទ្ធផលស្វែងរក' : 'រុករកផលិតផល'} title={search ? `លទ្ធផលសម្រាប់ “${keyword}”` : categoryTitle} description="ជ្រើសរើសប្រភេទផលិតផល ដើម្បីស្វែងរកទំនិញបានងាយ និងមិនលាយគ្នា។" />
+      <PageIntro eyebrow={search ? 'លទ្ធផលស្វែងរក' : ''} title={search ? `លទ្ធផលសម្រាប់ “${keyword}”` : categoryTitle} description="ជ្រើសរើសប្រភេទផលិតផល ដើម្បីស្វែងរកទំនិញបានងាយ និងមិនលាយគ្នា។" />
       {!search && <nav className="product-category-tabs" aria-label="ប្រភេទផលិតផល">
         <Link className={category === 'Smartphone' ? 'active' : ''} to="/phones">ទូរស័ព្ទ <span>{products.filter((product) => product.category === 'Smartphone').length}</span></Link>
         <Link className={category === 'Chargers' ? 'active' : ''} to="/chargers">ឆ្នាំងសាក <span>{products.filter((product) => product.category === 'Chargers').length}</span></Link>
@@ -160,7 +160,6 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
               <select value={storage} onChange={(event) => update('storage', event.target.value)}><option value="all">ទាំងអស់</option>{storageOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select>
             </label>
           </div>
-          <div className="filter-note">ផលិតផលទាំងអស់មានការធានា និងការត្រួតពិនិត្យគុណភាព។</div>
         </aside>
         <section className="listing-results">
           <div className="listing-toolbar"><span>បង្ហាញ <b>{filtered.length}</b> ផលិតផល</span><label>តម្រៀបតាម
@@ -679,7 +678,7 @@ export function ContactPage() {
   return (
     <TranslateTree>
       <main className="content-wrap contact-page">
-        <PageIntro eyebrow="យើងនៅទីនេះដើម្បីជួយអ្នក" title="ទាក់ទងមកយើង" description="មានសំណួរ ឬត្រូវការជំនួយ? ផ្ញើសារមកកាន់ក្រុមការងាររបស់យើង។" />
+        <PageIntro title="ទាក់ទងមកយើង" description="មានសំណួរ ឬត្រូវការជំនួយ? ផ្ញើសារមកកាន់ក្រុមការងាររបស់យើង។" />
         <div className="contact-layout">
           <div className="contact-info">
             <h2>យើងរីករាយក្នុងការជួយអ្នក</h2>
@@ -687,7 +686,8 @@ export function ContactPage() {
             <div><b>⌖ &nbsp; អាសយដ្ឋាន</b><span>រាជធានីភ្នំពេញ, កម្ពុជា</span></div>
             <div><b>☎ &nbsp; ទូរស័ព្ទ</b><span>+855 69601345</span></div>
             <div><b>✉ &nbsp; អ៊ីមែល</b><span>barangloso@gmail.com</span></div>
-            <div><b>◷ &nbsp; ម៉ោងធ្វើការ</b><span>រៀងរាល់ថ្ងៃ 8:00 ព្រឹក – 8:00 យប់</span></div>
+            <div><b>◷ &nbsp; ម៉ោងធ្វើការក្នុងហាង</b><span>រៀងរាល់ថ្ងៃ 8:00 ព្រឹក - 8:00 យប់</span></div>
+            <div><b>◷ &nbsp; ម៉ោងធ្វើការក្នុង APP</b><span>24ម៉ោង ក្នុងមួយអាទិត្យ</span></div>
           </div>
           {user ? (
             <form className="contact-form" onSubmit={sendMessage}>

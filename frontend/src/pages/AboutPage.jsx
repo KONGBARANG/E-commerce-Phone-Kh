@@ -44,7 +44,6 @@ function AboutPage() {
 
         <section className="content-wrap about-content">
           <article className="about-story">
-            <span className="eyebrow">រឿងរ៉ាវរបស់យើង</span>
             <h2>បច្ចេកវិទ្យាដែលអ្នកអាចទុកចិត្ត</h2>
             <p>PHONE KH ជាហាងលក់ទូរស័ព្ទ និងគ្រឿងបន្លាស់នៅកម្ពុជា។ យើងចង់ធ្វើឱ្យការជ្រើសរើសផលិតផលបច្ចេកវិទ្យាកាន់តែសាមញ្ញ ដោយផ្ដល់ព័ត៌មានច្បាស់លាស់ និងជម្រើសសមស្របតាមតម្រូវការរបស់អ្នក។</p>
             <p>មិនថាអ្នកកំពុងស្វែងរកទូរស័ព្ទថ្មី ឬគ្រឿងបន្លាស់ប្រើប្រាស់ប្រចាំថ្ងៃទេ យើងនៅទីនេះដើម្បីជួយអ្នកស្វែងរកជម្រើសដែលត្រូវចិត្ត។</p>
@@ -66,7 +65,7 @@ function AboutPage() {
 
         <section className="content-wrap about-service-section">
           <div className="about-section-heading">
-            <span className="eyebrow">បទពិសោធន៍ទិញទំនិញ</span>
+            <span className="eyebrow">PHONE KH</span>
             <h2>សេវាកម្មដែលគិតពីអ្នក</h2>
             <p>ពីការស្វែងរក រហូតដល់ពេលទទួលបានផលិតផល យើងចង់ឱ្យអ្នកមានបទពិសោធន៍ងាយស្រួល និងច្បាស់លាស់។</p>
           </div>
@@ -79,11 +78,6 @@ function AboutPage() {
               </article>
             ))}
           </div>
-        </section>
-
-        <section className="content-wrap about-cta">
-          <div><span className="eyebrow">ចាប់ផ្ដើមស្វែងរក</span><h2>ផលិតផលដែលសាកសមនឹងអ្នក កំពុងរង់ចាំនៅទីនេះ</h2></div>
-          <Link className="button-primary" to="/products">ទៅកាន់ហាង</Link>
         </section>
       </main>
     </TranslateTree>
