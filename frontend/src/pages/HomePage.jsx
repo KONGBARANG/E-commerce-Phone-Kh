@@ -25,10 +25,8 @@ function HomePage() {
     <TranslateTree><main>
       <section className="hero-wrap">
         <div className="hero-copy">
-          <h1>បច្ចេកវិទ្យា<br />ដែលអ្នក <em>ស្រឡាញ់</em></h1>
-          <p>ស្វែងរកទូរស័ព្ទ និងឧបករណ៍បច្ចេកវិទ្យាថ្មីៗ តម្លៃល្អបំផុត និងសេវាកម្មដែលអ្នកទុកចិត្តបាន។</p>
+          <h1>សូមស្វាគមន៍មកកាន់<br />PHONE<em> KH</em></h1>
           <div className="hero-buttons"><Link className="button-primary" to="/phones">ទិញទំនិញឥឡូវនេះ</Link><Link className="text-link" to="/about">ស្វែងយល់បន្ថែម</Link></div>
-          <div className="hero-stats"><div><strong>2,500<span>+</span></strong><small>អតិថិជនពេញចិត្ត</small></div><div><strong>100<span>%</span></strong><small>ផលិតផលមានគុណភាព</small></div><div><strong>1<span> ឆ្នាំ</span></strong><small>ការធានាផលិតផល</small></div></div>
         </div>
         <div className="hero-art">
           <div className="hero-orbit" />
@@ -45,15 +43,8 @@ function HomePage() {
       </section>
       {apiError && !products.length && <div className="content-wrap demo-data-note">មិនអាចទាញទិន្នន័យពី Database បានទេ។ សូមពិនិត្យ backend និងការតភ្ជាប់ MongoDB។</div>}
 
-      <section className="benefits-row content-wrap">
-        <div><span>◇</span><p><b>ផលិតផលមានការធានា</b><small>ទំនិញថ្មី 100% មានប្រភពច្បាស់លាស់</small></p></div>
-        <div><span>↗</span><p><b>ដឹកជញ្ជូនរហ័ស</b><small>ដឹកជញ្ជូនគ្រប់ទីកន្លែងក្នុងកម្ពុជា</small></p></div>
-        <div><span>▣</span><p><b>ទូទាត់ងាយស្រួល</b><small>KHQR, ABA និងបង់ប្រាក់ពេលទទួល</small></p></div>
-        <div><span>♡</span><p><b>ជំនួយ 7 ថ្ងៃ</b><small>ក្រុមការងាររបស់យើងត្រៀមជួយអ្នក</small></p></div>
-      </section>
-
       <section className="category-section content-wrap">
-        <div className="section-heading"><div><span className="eyebrow">ម៉ូដែលទូរស័ព្ទដែលមាន</span><h2>ស្វែងរកទូរស័ព្ទតាមម៉ូដែល</h2><p>រុករកទូរស័ព្ទដែលមានក្នុងហាង ឆ្លងតាមម៉ូដែល ម៉ាក និងទំហំផ្ទុក។</p></div><Link className="text-link" to="/phones">មើលទាំងអស់ →</Link></div>
+        <div className="section-heading"><div><h2>ស្វែងរកទូរស័ព្ទតាមម៉ូដែល</h2></div><Link className="text-link" to="/phones">មើលទាំងអស់</Link></div>
         {loading ? <p className="loading-note">កំពុងទាញបញ្ជីទូរស័ព្ទ...</p> : phones.length ? <div className="phone-carousel" aria-label="បញ្ជីម៉ូដែលទូរស័ព្ទ">
           <div className="phone-carousel-track">
             {[false, true].map((duplicate) => <div className="phone-carousel-group" aria-hidden={duplicate || undefined} key={duplicate ? 'duplicate' : 'products'}>
@@ -67,12 +58,12 @@ function HomePage() {
       </section>
 
       <section className="charger-section content-wrap">
-        <div className="section-heading"><div><span className="eyebrow">សាកថ្មបានងាយស្រួល</span><h2>ឆ្នាំងសាក និងអាដាប់ទ័រ</h2><p>ជ្រើសរើសឆ្នាំងសាកតាមកម្លាំងសាក និងប្រភេទការតភ្ជាប់។</p></div><Link className="text-link" to="/products?category=Chargers">មើលឆ្នាំងសាក →</Link></div>
+        <div className="section-heading"><div><h2>ឆ្នាំងសាក និងអាដាប់ទ័រ</h2></div><Link className="text-link" to="/products?category=Chargers">មើលឆ្នាំងសាក</Link></div>
         {loading ? <p className="loading-note">កំពុងទាញបញ្ជីឆ្នាំងសាក...</p> : chargers.length ? <div className="products-grid">{chargers.slice(0, 4).map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="charger-empty"><span aria-hidden="true">ϟ</span><p>ឆ្នាំងសាកថ្មីៗនឹងបង្ហាញនៅទីនេះ។</p></div>}
       </section>
 
       <section className="featured-section content-wrap">
-        <div className="section-heading"><div><span className="eyebrow">ស្មាតហ្វូនតម្លៃខ្ពស់</span><h2>ទូរស័ព្ទពេញនិយមតម្លៃខ្ពស់</h2><p>បង្ហាញតែទូរស័ព្ទដែលមានតម្លៃខ្ពស់ជាងគេក្នុងហាង។</p></div><Link className="text-link" to="/phones">មើលទូរស័ព្ទទាំងអស់ →</Link></div>
+        <div className="section-heading"><div><h2>ទូរស័ព្ទពេញនិយមតម្លៃខ្ពស់</h2></div><Link className="text-link" to="/phones">មើលទូរស័ព្ទទាំងអស់</Link></div>
         {loading ? <p className="loading-note">កំពុងទាញផលិតផលពី Database...</p> : featured.length ? <div className="products-grid">{featured.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <p className="loading-note">មិនមានផលិតផលក្នុង Database នៅឡើយទេ។</p>}
       </section>
 
