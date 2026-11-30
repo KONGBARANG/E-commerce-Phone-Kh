@@ -333,6 +333,7 @@ const translations = {
   'ផលិតផលត្រូវបានធ្វើបច្ចុប្បន្នភាពក្នុង Database។': 'Product updated in the database.',
   'ផលិតផលថ្មីត្រូវបានបន្ថែមទៅ Database។': 'New product added to the database.',
   'បច្ចេកវិទ្យា សម្រាប់មនុស្សគ្រប់គ្នា': 'Technology for everyone',
+  'បច្ចេកវិទ្យា និង ការលក់បែបឌីជីថល': 'Technology and digital commerce',
   'យើងជឿថាបច្ចេកវិទ្យាល្អគួរតែមានគុណភាព តម្លៃសមរម្យ និងងាយស្រួលសម្រាប់មនុស្សគ្រប់គ្នា។': 'We believe great technology should be high-quality, affordable, and accessible to everyone.',
   'រឿងរ៉ាវរបស់យើង': 'Our story',
   'ជម្រើសបច្ចេកវិទ្យាដែលអ្នកទុកចិត្ត': 'Technology you can trust',
