@@ -25,9 +25,7 @@ export function LanguageProvider({ children }) {
   useEffect(() => {
     localStorage.setItem('phonekh-language', language);
     document.documentElement.lang = language === 'en' ? 'en' : 'km';
-    document.title = language === 'en'
-      ? 'PHONE KH — Phones & Accessories'
-      : 'PHONE KH — ទូរស័ព្ទ និងគ្រឿងបន្លាស់';
+    document.title = 'PHONE KH — ទូរស័ព្ទ';
   }, [language]);
 
   const value = useMemo(() => ({ language, setLanguage }), [language]);
