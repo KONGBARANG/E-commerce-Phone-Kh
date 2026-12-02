@@ -85,7 +85,7 @@ function Navbar({ theme, themeMode, setThemeMode }) {
             onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
             placeholder="ស្វែងរកទូរស័ព្ទ និងគ្រឿងបន្លាស់..."
           />
-          {(query || (searchFocused && searchHistory.length)) && (
+          {(query || (searchFocused && searchHistory.length > 0)) && (
             <div className="search-suggestions">
               {query && <button type="submit">ស្វែងរក “{query}”</button>}
               {searchFocused && !query && searchHistory.length > 0 && <div className="search-history-list">
@@ -138,9 +138,8 @@ function Navbar({ theme, themeMode, setThemeMode }) {
           <Link className="icon-link cart-link" to="/cart" aria-label={`កន្ត្រក ${cartCount} មុខ`}>
             <span className="header-action-icon" aria-hidden="true">
               <CartIcon />
-              <i>{cartCount}</i>
+              {cartCount > 0 && <i>{cartCount}</i>}
             </span>
-            <span className="header-action-copy"><small>កន្ត្រក</small><b>{cartCount} មុខ</b></span>
           </Link>
         </div>
       </header>
