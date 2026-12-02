@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useShop } from '../context/useShop';
+import { useTheme } from '../context/ThemeContext';
 import CartIcon from './CartIcon';
 import LanguagePicker from './LanguagePicker';
 import { TranslateTree } from '../context/LanguageProvider';
 import { addMySearchHistory, deleteMySearchHistory, fetchMySearchHistory } from '../services/api';
 
-function Navbar({ theme, themeMode, setThemeMode }) {
+function Navbar() {
   const { cartCount, user } = useShop();
+  const { theme, themeMode, setThemeMode } = useTheme();
+  const nextThemeMode = themeMode === 'system' ? 'light' : themeMode === 'light' ? 'dark' : 'system';
   const [query, setQuery] = useState('');
   const [searchHistory, setSearchHistory] = useState([]);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -106,7 +109,7 @@ function Navbar({ theme, themeMode, setThemeMode }) {
         <div className="header-actions">
           <LanguagePicker />
           <details className="theme-picker">
-            <summary aria-label="កំណត់របៀបបង្ហាញ" title="កំណត់របៀបភ្លឺ ឬងងឹត">
+            <summary aria-label="កំណត់របៀបបង្ហាញ" title="ចុចដើម្បីប្តូររបៀបបង្ហាញ" onClick={(event) => { event.preventDefault(); setThemeMode(nextThemeMode); }}>
               {themeMode === 'system' ? (
                 <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></svg>
               ) : theme === 'dark' ? (
