@@ -73,7 +73,6 @@ function Navbar({ theme, themeMode, setThemeMode }) {
           <NavLink to="/contact" className={({ isActive }) => isActive ? 'active' : ''}>ទំនាក់ទំនង</NavLink>
         </nav>
         <form className="search-box" onSubmit={runSearch}>
-          <span aria-hidden="true">⌕</span>
           <input
             aria-label="ស្វែងរកផលិតផល"
             value={query}
@@ -83,8 +82,14 @@ function Navbar({ theme, themeMode, setThemeMode }) {
               if (user) fetchMySearchHistory().then(setSearchHistory).catch(() => {});
             }}
             onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
-            placeholder="ស្វែងរកទូរស័ព្ទ និងគ្រឿងបន្លាស់..."
+            placeholder="ស្វែងរក"
           />
+          <button className="search-submit" type="submit" aria-label="ស្វែងរក">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m15.5 15.5 5 5" />
+            </svg>
+          </button>
           {(query || (searchFocused && searchHistory.length > 0)) && (
             <div className="search-suggestions">
               {query && <button type="submit">ស្វែងរក “{query}”</button>}
