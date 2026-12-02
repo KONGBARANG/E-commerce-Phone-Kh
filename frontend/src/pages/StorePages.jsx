@@ -130,7 +130,7 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
 
   return (
     <TranslateTree><main className="content-wrap listing-page">
-      <PageIntro eyebrow={search ? 'លទ្ធផលស្វែងរក' : ''} title={search ? `លទ្ធផលសម្រាប់ “${keyword}”` : categoryTitle} description="ជ្រើសរើសប្រភេទផលិតផល ដើម្បីស្វែងរកទំនិញបានងាយ និងមិនលាយគ្នា។" />
+      <PageIntro title={search ? `លទ្ធផលសម្រាប់ “${keyword}”` : categoryTitle} description="" />
       {!search && <nav className="product-category-tabs" aria-label="ប្រភេទផលិតផល">
         <Link className={category === 'Smartphone' ? 'active' : ''} to="/phones">ទូរស័ព្ទ <span>{products.filter((product) => product.category === 'Smartphone').length}</span></Link>
         <Link className={category === 'Chargers' ? 'active' : ''} to="/chargers">ឆ្នាំងសាក <span>{products.filter((product) => product.category === 'Chargers').length}</span></Link>
