@@ -191,7 +191,7 @@ function AppLayout() {
   return (
     <ThemeContext.Provider value={{ theme, themeMode, setThemeMode }}>
       <div className="app-container" data-theme={theme}>
-        <Navbar theme={theme} themeMode={themeMode} setThemeMode={setThemeMode} />
+        <Navbar />
         {apiError && apiError !== 'Please sign in to continue.' && <TranslateTree><div className="api-alert" role="alert"><span>{apiError}</span><button onClick={() => setApiError('')} aria-label="បិទសារកំហុស">×</button></div></TranslateTree>}
         <AppRoutes />
         <TranslateTree><SupportChatWidget key={user?.id || user?._id || user?.email || 'guest'} user={user} theme={theme} /></TranslateTree>

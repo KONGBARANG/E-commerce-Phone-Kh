@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import ProductCard from '../components/ProductCard';
 import CartIcon from '../components/CartIcon';
 import { useShop } from '../context/useShop';
-import { deleteMySearchHistory, fetchMyContactMessages, fetchMySearchHistory, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
+import { fetchMyContactMessages, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
 import { getProductImageUrl } from '../utils/productImage';
 import { TranslateTree } from '../context/LanguageProvider';
 import { QRCodeSVG } from 'qrcode.react';
@@ -466,17 +466,10 @@ export function AccountPage() {
   const [contactMessagesError, setContactMessagesError] = useState('');
   const [contactReplyDrafts, setContactReplyDrafts] = useState({});
   const [replyingToContactMessage, setReplyingToContactMessage] = useState('');
-  const [searchHistory, setSearchHistory] = useState([]);
-  const [searchHistoryError, setSearchHistoryError] = useState('');
   const profileImageInput = useRef(null);
   useEffect(() => {
     if (!user) return undefined;
     let active = true;
-    const refreshSearchHistory = () => fetchMySearchHistory()
-      .then((history) => { if (active) setSearchHistory(history); })
-      .catch((requestError) => { if (active) setSearchHistoryError(requestError.message); });
-    refreshSearchHistory();
-    window.addEventListener('phonekh-search-history-changed', refreshSearchHistory);
     const loadContactMessages = async () => {
       try {
         const messages = await fetchMyContactMessages();
@@ -492,7 +485,6 @@ export function AccountPage() {
     const interval = window.setInterval(loadContactMessages, 15000);
     return () => {
       active = false;
-      window.removeEventListener('phonekh-search-history-changed', refreshSearchHistory);
       window.clearInterval(interval);
     };
   }, [user]);
@@ -638,24 +630,6 @@ export function AccountPage() {
           </div>
         </aside>
         <section className="account-orders" id="orders">
-          <div className="account-search-history">
-            <div className="section-heading"><div><h2>ប្រវត្តិស្វែងរក</h2><p>ពាក្យស្វែងរកដែលអ្នកបានរក្សាទុកនៅក្នុងគណនី</p></div></div>
-            {searchHistoryError && <p className="form-error" role="alert">{searchHistoryError}</p>}
-            {searchHistory.length ? <div className="account-search-history-list">
-              {searchHistory.map((item) => <div className="account-search-history-item" key={item._id}>
-                <Link to={`/search?q=${encodeURIComponent(item.query)}`}><span aria-hidden="true">⌕</span><b>{item.query}</b><time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time></Link>
-                <button type="button" aria-label={`លុបប្រវត្តិស្វែងរក ${item.query}`} onClick={async () => {
-                  try {
-                    const history = await deleteMySearchHistory(item._id);
-                    setSearchHistory(history);
-                    window.dispatchEvent(new Event('phonekh-search-history-changed'));
-                  } catch (requestError) {
-                    setSearchHistoryError(requestError.message);
-                  }
-                }}>×</button>
-              </div>)}
-            </div> : !searchHistoryError && <p className="account-orders-empty">មិនទាន់មានប្រវត្តិស្វែងរកទេ។</p>}
-          </div>
           <div className="section-heading"><div><h2>ការកុម្ម៉ង់របស់ខ្ញុំ</h2><p>តាមដាន និងមើលប្រវត្តិការទិញរបស់អ្នក</p></div><Link className="text-link" to="/products">ទិញទំនិញ</Link></div>
           {cancellationNotice && <p className="success-box" role="status">{cancellationNotice}</p>}
           {cancellationError && !cancellationOrder && <p className="form-error" role="alert">{cancellationError}</p>}
