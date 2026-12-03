@@ -161,10 +161,9 @@ function AppLayout() {
   const { pathname } = useLocation();
   const [themeMode, setThemeMode] = useState(() => {
     const savedTheme = localStorage.getItem('phonekh-theme');
-    return ['light', 'dark', 'system'].includes(savedTheme) ? savedTheme : 'system';
+    return ['light', 'dark'].includes(savedTheme) ? savedTheme : 'light';
   });
-  const [systemTheme, setSystemTheme] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const theme = themeMode === 'system' ? systemTheme : themeMode;
+  const theme = themeMode;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -173,11 +172,6 @@ function AppLayout() {
 
   useEffect(() => {
     localStorage.setItem('phonekh-theme', themeMode);
-    if (themeMode !== 'system') return undefined;
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const updateSystemTheme = (event) => setSystemTheme(event.matches ? 'dark' : 'light');
-    mediaQuery.addEventListener('change', updateSystemTheme);
-    return () => mediaQuery.removeEventListener('change', updateSystemTheme);
   }, [themeMode]);
 
   if (pathname.startsWith('/admin')) {
