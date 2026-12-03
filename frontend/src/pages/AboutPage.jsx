@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { TranslateTree } from '../context/LanguageProvider';
 import { useShop } from '../context/useShop';
 import { getProductImageUrl } from '../utils/productImage';

@@ -263,7 +263,6 @@ const translations = {
   '24ម៉ោង ក្នុងមួយអាទិត្យ': '24 hours per week',
   '◷ ម៉ោងធ្វើការ': '◷ Business hours',
   'ម៉ោងធ្វើការ': 'Business hours',
-  'រៀងរាល់ថ្ងៃ 8:00 ព្រឹក - 8:00 យប់': 'Daily, 8:00 AM - 8:00 PM',
   'ផ្ញើសារមកយើង': 'Send us a message',
   'សាររបស់អ្នកត្រូវបានទទួល។ យើងនឹងទាក់ទងទៅអ្នកវិញឆាប់ៗនេះ។': 'Your message has been received. We will get back to you soon.',
   'សាររបស់អ្នកត្រូវបានផ្ញើទៅកាន់ Admin ដោយជោគជ័យ។ យើងនឹងទាក់ទងទៅអ្នកវិញឆាប់ៗនេះ។': 'Your message was sent to the admin. We will get back to you soon.',

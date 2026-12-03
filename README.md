@@ -8,11 +8,9 @@ PHONE KH is a bilingual Khmer and English phone and accessories storefront backe
 backend/
   config/        Database and application configuration
   controllers/   API request handlers
-  data/          Seed data
   middleware/    Express middleware
   models/        MongoDB models
   routes/        API routes
-  scripts/       Maintenance and seed scripts
   utils/         Backend utilities
   server.js      API server entry point
 frontend/
@@ -57,16 +55,6 @@ The frontend calls `http://localhost:5000/api` by default. Set `VITE_API_URL` if
 ## Interface language
 
 The storefront and administrator dashboard support Khmer and English. Use the language selector in the header; the selected language is saved in the browser and restored on the next visit. Khmer is used by default.
-
-## Add the 50-phone starter catalog
-
-After configuring MongoDB, run the following from the `backend/` directory:
-
-```sh
-npm run seed:phones
-```
-
-This inserts 50 smartphone listings with unique SKUs and a different Unsplash phone photograph for every listing. Listings include catalog model names, brands, and storage/RAM values; verify these details and current supplier pricing before selling. The photos are representative and are not guaranteed to show the listed model or be official manufacturer images. It is safe to rerun: existing records are matched by their SKU or previous model name and updated with catalog details while existing prices and stock are preserved.
 
 ## MongoDB data
 

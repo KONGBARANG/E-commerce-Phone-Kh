@@ -12,27 +12,26 @@ function Navbar() {
   const { theme, themeMode, setThemeMode } = useTheme();
   const nextThemeMode = themeMode === 'light' ? 'dark' : 'light';
   const [query, setQuery] = useState('');
-  const [searchHistory, setSearchHistory] = useState([]);
+  const [searchHistory, setSearchHistory] = useState({ userId: null, items: [] });
   const [searchFocused, setSearchFocused] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const userId = user?.id;
+  const visibleSearchHistory = searchHistory.userId === userId ? searchHistory.items : [];
 
   useEffect(() => {
-    if (!user) {
-      setSearchHistory([]);
-      return undefined;
-    }
+    if (!userId) return undefined;
     let active = true;
     const refreshHistory = () => fetchMySearchHistory()
-      .then((history) => { if (active) setSearchHistory(history); })
-      .catch(() => { if (active) setSearchHistory([]); });
+      .then((items) => { if (active) setSearchHistory({ userId, items }); })
+      .catch(() => { if (active) setSearchHistory({ userId, items: [] }); });
     refreshHistory();
     window.addEventListener('phonekh-search-history-changed', refreshHistory);
     return () => {
       active = false;
       window.removeEventListener('phonekh-search-history-changed', refreshHistory);
     };
-  }, [user]);
+  }, [userId]);
 
   const runSearch = async (event, value = query) => {
     event.preventDefault();
@@ -40,7 +39,8 @@ function Navbar() {
     if (!keyword) return;
     if (user) {
       try {
-        setSearchHistory(await addMySearchHistory(keyword));
+        const items = await addMySearchHistory(keyword);
+        setSearchHistory({ userId, items });
       } catch {
         // Search remains available if history storage fails.
       }
@@ -53,8 +53,8 @@ function Navbar() {
     event.preventDefault();
     event.stopPropagation();
     try {
-      const history = await deleteMySearchHistory(id);
-      setSearchHistory(history);
+      const items = await deleteMySearchHistory(id);
+      setSearchHistory({ userId, items });
       window.dispatchEvent(new Event('phonekh-search-history-changed'));
     } catch {
       // Keep the existing list visible if deletion fails.
@@ -82,7 +82,7 @@ function Navbar() {
             onChange={(event) => setQuery(event.target.value)}
             onFocus={() => {
               setSearchFocused(true);
-              if (user) fetchMySearchHistory().then(setSearchHistory).catch(() => {});
+              if (user) fetchMySearchHistory().then((items) => setSearchHistory({ userId, items })).catch(() => {});
             }}
             onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
             placeholder="ស្វែងរក"
@@ -93,12 +93,12 @@ function Navbar() {
               <path d="m15.5 15.5 5 5" />
             </svg>
           </button>
-          {(query || (searchFocused && searchHistory.length > 0)) && (
+          {(query || (searchFocused && visibleSearchHistory.length > 0)) && (
             <div className="search-suggestions">
               {query && <button type="submit">ស្វែងរក “{query}”</button>}
-              {searchFocused && !query && searchHistory.length > 0 && <div className="search-history-list">
+              {searchFocused && !query && visibleSearchHistory.length > 0 && <div className="search-history-list">
                 <small>ប្រវត្តិស្វែងរក</small>
-                {searchHistory.map((item) => <div className="search-history-item" key={item._id}>
+                {visibleSearchHistory.map((item) => <div className="search-history-item" key={item._id}>
                   <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={(event) => runSearch(event, item.query)}>⌕ {item.query}</button>
                   <button type="button" aria-label={`លុប ${item.query}`} onMouseDown={(event) => event.preventDefault()} onClick={(event) => removeHistory(event, item._id)}>×</button>
                 </div>)}
