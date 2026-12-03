@@ -15,7 +15,6 @@ const translations = {
   'របៀបបង្ហាញ': 'Display mode',
   'ភ្លឺ': 'Light',
   'ងងឹត': 'Dark',
-  'តាមប្រព័ន្ធ': 'System',
   'គណនី': 'Account',
   'ចូលគណនី': 'Sign in',
   'កន្ត្រក': 'Cart',
