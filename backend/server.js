@@ -2,7 +2,6 @@ const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
 const connectDB = require('./config/db');
-const Product = require('./models/productModel');
 const Coupon = require('./models/couponModel');
 const Cart = require('./models/cartModel');
 const productRoutes = require('./routes/productRoutes');
@@ -12,7 +11,6 @@ const orderRoutes = require('./routes/orderRoutes');
 const couponRoutes = require('./routes/couponRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const searchHistoryRoutes = require('./routes/searchHistoryRoutes');
-const seedProducts = require('./data/seedProducts');
 const { seedAdmin } = require('./controllers/authController');
 
 dotenv.config();
@@ -52,10 +50,6 @@ app.use((error, _req, res, _next) => {
 const initializeDatabase = async () => {
   await connectDB();
   await Cart.updateMany({ user: { $type: 'objectId' } }, { $unset: { expiresAt: 1 } });
-  if (await Product.estimatedDocumentCount() === 0) {
-    await Product.insertMany(seedProducts);
-    console.log(`Seeded ${seedProducts.length} sample products.`);
-  }
   await Coupon.updateOne(
     { code: 'PHONE10' },
     { $setOnInsert: { code: 'PHONE10', discountPercent: 10, active: true } },
