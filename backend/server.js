@@ -12,6 +12,7 @@ const couponRoutes = require('./routes/couponRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const searchHistoryRoutes = require('./routes/searchHistoryRoutes');
 const { seedAdmin } = require('./controllers/authController');
+const { expirePendingBakongOrders } = require('./controllers/orderController');
 
 dotenv.config();
 
@@ -56,6 +57,7 @@ const initializeDatabase = async () => {
     { upsert: true }
   );
   await seedAdmin();
+  await expirePendingBakongOrders();
 };
 
 if (require.main === module) {
@@ -63,6 +65,10 @@ if (require.main === module) {
     .then(() => {
       const port = process.env.PORT || 5000;
       app.listen(port, () => console.log(`Server running on port ${port}`));
+      const expiryInterval = setInterval(() => {
+        expirePendingBakongOrders().catch((error) => console.error('Unable to expire pending Bakong orders:', error));
+      }, 60_000);
+      expiryInterval.unref();
     })
     .catch((error) => {
       console.error(`Unable to initialize PHONE KH API: ${error.message}`);

@@ -473,10 +473,14 @@ function AdminPage() {
                   {order.refundStatus === 'Requested' && <div className="refund-admin-actions"><button className="table-action" type="button" disabled={loadingRefundQr === order.orderNumber} onClick={() => viewRefundQr(order.orderNumber)}>{loadingRefundQr === order.orderNumber ? 'កំពុងបើក...' : 'មើល QR សងប្រាក់'}</button></div>}
                   {['Sent', 'Completed'].includes(order.refundStatus) && <small className="refund-status">បានបាញ់ប្រាក់ · រង់ចាំ User បញ្ជាក់</small>}
                   {order.refundStatus === 'Received' && <small className="refund-status complete">User បានបញ្ជាក់ទទួលប្រាក់</small>}
-                  <select className="status-select" aria-label={`ស្ថានភាពទូទាត់ ${order.orderNumber}`} value={order.paymentStatus || 'Unpaid'} disabled={order.status === 'Cancelled' || (order.payment === 'KHQR' && !order.paymentReceiptUploaded)} onChange={(event) => changePaymentStatus(order.orderNumber, event.target.value)}>
-                    <option value="Unpaid">មិនទាន់បង់</option><option value="Paid">បានបង់ប្រាក់</option>
-                  </select>
-                  {order.payment === 'KHQR' && !order.paymentReceiptUploaded && <small className="payment-verification-note">ត្រូវការបង្កាន់ដៃ KHQR មុនផ្ទៀងផ្ទាត់</small>}
+                  {order.paymentProvider === 'BAKONG'
+                    ? <><small className="payment-verification-note">{order.paymentStatus === 'Paid' ? 'Bakong បានផ្ទៀងផ្ទាត់ដោយស្វ័យប្រវត្តិ' : 'រង់ចាំការផ្ទៀងផ្ទាត់ពី Bakong'}</small>
+                      {order.paymentVerifiedAt && <small>{new Date(order.paymentVerifiedAt).toLocaleString()}</small>}
+                      {order.paymentTransactionHash && <small>Ref: {order.paymentTransactionHash}</small>}</>
+                    : <><select className="status-select" aria-label={`ស្ថានភាពទូទាត់ ${order.orderNumber}`} value={order.paymentStatus || 'Unpaid'} disabled={order.status === 'Cancelled' || (order.payment === 'KHQR' && !order.paymentReceiptUploaded)} onChange={(event) => changePaymentStatus(order.orderNumber, event.target.value)}>
+                      <option value="Unpaid">មិនទាន់បង់</option><option value="Paid">បានបង់ប្រាក់</option>
+                    </select>
+                    {order.payment === 'KHQR' && !order.paymentReceiptUploaded && <small className="payment-verification-note">ត្រូវការបង្កាន់ដៃ KHQR មុនផ្ទៀងផ្ទាត់</small>}</>}
                 </td>
                 <td data-label="ស្ថានភាពកុម្ម៉ង់">
                   <select className="status-select" aria-label={`ស្ថានភាពការកុម្ម៉ង់ ${order.orderNumber}`} value={order.status} disabled={['Cancelled', 'Completed', 'Received'].includes(order.status)} onChange={(event) => changeStatus(order.orderNumber, event.target.value)}>

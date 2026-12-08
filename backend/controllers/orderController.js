@@ -5,8 +5,10 @@ const Order = require('../models/orderModel');
 const Product = require('../models/productModel');
 const User = require('../models/userModel');
 const { hashToken } = require('../utils/auth');
+const { checkBakongTransaction, createBakongQr, getBakongConfig } = require('../utils/bakong');
 
 const maxReceiptBytes = 4 * 1024 * 1024;
+const bakongPaymentLifetimeMs = 15 * 60 * 1000;
 const receiptDataUrlPattern = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 
 const isValidImage = (image) => {
@@ -23,21 +25,43 @@ const releaseOrderResources = async (order) => {
   ]);
 };
 
+const expireBakongOrder = async (orderId) => {
+  const order = await Order.findOneAndUpdate(
+    {
+      _id: orderId,
+      payment: 'KHQR',
+      paymentProvider: 'BAKONG',
+      paymentStatus: 'Unpaid',
+      status: 'Pending',
+      paymentExpiresAt: { $lte: new Date() },
+    },
+    { $set: { status: 'Cancelled', refundStatus: 'NotRequired' } },
+    { new: true }
+  );
+  if (order) await releaseOrderResources(order);
+  return order;
+};
+
+const expirePendingBakongOrders = async () => {
+  const expiredOrders = await Order.find({
+    payment: 'KHQR',
+    paymentProvider: 'BAKONG',
+    paymentStatus: 'Unpaid',
+    status: 'Pending',
+    paymentExpiresAt: { $lte: new Date() },
+  }).select('_id').lean();
+  await Promise.all(expiredOrders.map(({ _id }) => expireBakongOrder(_id)));
+};
+
 const createOrder = async (req, res) => {
-  const { customer, email = '', phone, address, note = '', payment, paymentProvider = '', paymentReceipt = '', couponCode = '' } = req.body;
+  const { customer, email = '', phone, address, note = '', payment, couponCode = '' } = req.body;
   if (typeof couponCode !== 'string') return res.status(400).json({ message: 'Coupon code must be text.' });
   if (typeof customer !== 'string' || !customer.trim() || typeof phone !== 'string' || !/^[0-9+()\s-]{8,16}$/.test(phone.trim())) {
     return res.status(400).json({ message: 'Enter a valid customer name and phone number.' });
   }
   if (typeof address !== 'string' || !address.trim()) return res.status(400).json({ message: 'Shipping address is required.' });
   if (!['KHQR', 'COD'].includes(payment)) return res.status(400).json({ message: 'Select a supported payment method.' });
-  if (payment === 'KHQR') {
-    if (!['ABA', 'ACLEDA'].includes(paymentProvider)) return res.status(400).json({ message: 'Select ABA or ACLEDA for KHQR payment.' });
-    const receiptMatch = typeof paymentReceipt === 'string' ? receiptDataUrlPattern.exec(paymentReceipt) : null;
-    if (!receiptMatch || Buffer.from(receiptMatch[2], 'base64').length > maxReceiptBytes) {
-      return res.status(400).json({ message: 'Upload a valid payment receipt image no larger than 4 MB.' });
-    }
-  }
+  if (payment === 'KHQR') getBakongConfig();
   const token = req.get('x-cart-token');
   if (!req.user && !token) return res.status(401).json({ message: 'Your cart session is missing. Refresh the page and try again.' });
   const tokenHash = token ? hashToken(token) : '';
@@ -93,8 +117,12 @@ const createOrder = async (req, res) => {
       : Math.round(subtotal * coupon.discountPercent) / 100;
     if (coupon.maxUses != null) couponToConsume = coupon;
   }
-  const shipping = subtotal - discount >= 300 ? 0 : 3;
+  const shipping = req.user?.role !== 'admin' && process.env.NODE_ENV === 'production' && subtotal - discount < 300 ? 3 : 0;
   const orderNumber = `PK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const paymentExpiresAt = payment === 'KHQR' ? new Date(Date.now() + bakongPaymentLifetimeMs) : null;
+  const paymentQr = payment === 'KHQR'
+    ? createBakongQr({ amount: subtotal - discount + shipping, billNumber: orderNumber, expirationTimestamp: paymentExpiresAt.getTime() })
+    : null;
   const decremented = [];
   let couponReserved = false;
   let createdOrder;
@@ -132,9 +160,10 @@ const createOrder = async (req, res) => {
       address: address.trim(),
       note: String(note).trim(),
       payment,
-      paymentProvider: payment === 'KHQR' ? paymentProvider : '',
-      paymentReceipt: payment === 'KHQR' ? paymentReceipt : '',
-      paymentReceiptUploaded: payment === 'KHQR',
+      paymentProvider: payment === 'KHQR' ? 'BAKONG' : '',
+      paymentQr: paymentQr?.qr || '',
+      paymentMd5: paymentQr?.md5 || '',
+      paymentExpiresAt,
       items: lines,
       subtotal,
       discountCode,
@@ -146,6 +175,8 @@ const createOrder = async (req, res) => {
     await cart.save();
     const orderResponse = createdOrder.toObject();
     delete orderResponse.paymentReceipt;
+    delete orderResponse.paymentMd5;
+    orderResponse.paymentQr = paymentQr?.qr || '';
     res.status(201).json(orderResponse);
   } catch (error) {
     if (createdOrder) await Order.deleteOne({ _id: createdOrder._id });
@@ -153,6 +184,70 @@ const createOrder = async (req, res) => {
     await Promise.all(decremented.map((line) => Product.updateOne({ _id: line.product }, { $inc: { stock: line.quantity } })));
     throw error;
   }
+};
+
+const checkOrderPayment = async (req, res) => {
+  const order = await Order.findOne({ orderNumber: req.params.orderNumber, user: req.user._id })
+    .select('+paymentMd5 +paymentQr')
+    .lean();
+  if (!order) return res.status(404).json({ message: 'Order not found.' });
+  if (order.payment !== 'KHQR' || order.paymentProvider !== 'BAKONG') {
+    return res.status(400).json({ message: 'This order does not use Bakong KHQR.' });
+  }
+  if (order.paymentStatus === 'Paid' || order.status === 'Cancelled') {
+    delete order.paymentMd5;
+    delete order.paymentQr;
+    return res.json(order);
+  }
+  if (order.paymentExpiresAt && order.paymentExpiresAt <= new Date()) {
+    const expiredOrder = await expireBakongOrder(order._id);
+    if (expiredOrder) {
+      const expiredResponse = expiredOrder.toObject();
+      delete expiredResponse.paymentMd5;
+      delete expiredResponse.paymentQr;
+      return res.json(expiredResponse);
+    }
+    const currentOrder = await Order.findById(order._id).select('-paymentMd5 -paymentQr').lean();
+    return res.json(currentOrder);
+  }
+
+  const transaction = await checkBakongTransaction(order.paymentMd5);
+  if (!transaction) {
+    delete order.paymentMd5;
+    return res.json(order);
+  }
+  const configuredAccount = getBakongConfig().account.toLowerCase();
+  const transactionCurrency = String(transaction.currency || '').toUpperCase();
+  const amountMatches = Number.isFinite(Number(transaction.amount))
+    && Math.round(Number(transaction.amount) * 100) === Math.round(order.total * 100);
+  const currencyMatches = transactionCurrency === 'USD' || Number(transaction.currency) === 840;
+  if (
+    String(transaction.toAccountId || '').trim().toLowerCase() !== configuredAccount
+    || !amountMatches
+    || !currencyMatches
+  ) {
+    return res.status(409).json({ message: 'The Bakong transaction does not match this order amount and receiving account.' });
+  }
+  const paidOrder = await Order.findOneAndUpdate(
+    {
+      _id: order._id,
+      paymentStatus: 'Unpaid',
+      status: 'Pending',
+      paymentExpiresAt: { $gt: new Date() },
+      paymentMd5: order.paymentMd5,
+    },
+    {
+      $set: {
+        paymentStatus: 'Paid',
+        paymentVerifiedAt: new Date(),
+        paymentTransactionHash: String(transaction.hash || ''),
+      },
+    },
+    { new: true }
+  ).select('-paymentMd5 -paymentQr').lean();
+  if (paidOrder) return res.json(paidOrder);
+  const currentOrder = await Order.findById(order._id).select('-paymentMd5 -paymentQr').lean();
+  res.json(currentOrder);
 };
 
 const getMyOrders = async (req, res) => {
@@ -164,7 +259,9 @@ const getOrderByNumber = async (req, res) => {
   const token = req.get('x-cart-token');
   if (!req.user && !token) return res.status(401).json({ message: 'Order access token is required.' });
   const ownership = req.user ? { user: req.user._id } : { cartTokenHash: hashToken(token), user: null };
-  const order = await Order.findOne({ orderNumber: req.params.orderNumber, ...ownership }).select('-paymentReceipt').lean();
+  const order = await Order.findOne({ orderNumber: req.params.orderNumber, ...ownership })
+    .select('-paymentReceipt +paymentQr')
+    .lean();
   if (!order) return res.status(404).json({ message: 'Order not found for this session.' });
   res.json(order);
 };
@@ -193,11 +290,12 @@ const cancelMyOrder = async (req, res) => {
   if (!['Pending', 'Processing'].includes(order.status)) {
     return res.status(409).json({ message: 'Only pending or processing orders can be cancelled.' });
   }
-  if (order.payment === 'KHQR' && !isValidImage(req.body.refundQr)) {
+  const requiresRefund = order.payment === 'KHQR' && order.paymentStatus === 'Paid';
+  if (requiresRefund && !isValidImage(req.body.refundQr)) {
     return res.status(400).json({ message: 'Upload a valid ABA/ACLEDA refund QR image no larger than 4 MB.' });
   }
 
-  const refundStatus = order.payment === 'KHQR' ? 'Requested' : 'NotRequired';
+  const refundStatus = requiresRefund ? 'Requested' : 'NotRequired';
   const cancelledOrder = await Order.findOneAndUpdate(
     { _id: order._id, status: { $in: ['Pending', 'Processing'] } },
     { $set: { status: 'Cancelled', refundStatus, refundQr: refundStatus === 'Requested' ? req.body.refundQr : '' } },
@@ -291,7 +389,13 @@ const updateOrderStatus = async (req, res) => {
     return res.status(409).json({ message: 'Order progress cannot be moved backwards.' });
   }
   if (updates.paymentStatus === 'Paid' && order.payment === 'KHQR' && !order.paymentReceiptUploaded) {
+    if (order.paymentProvider === 'BAKONG') {
+      return res.status(409).json({ message: 'Bakong payments are marked paid automatically after transaction verification.' });
+    }
     return res.status(409).json({ message: 'Verify the uploaded KHQR payment receipt before confirming payment.' });
+  }
+  if (order.paymentProvider === 'BAKONG' && updates.paymentStatus && updates.paymentStatus !== order.paymentStatus) {
+    return res.status(409).json({ message: 'Bakong payment status can only be changed by automatic transaction verification.' });
   }
   if (updates.paymentStatus === 'Unpaid' && order.status !== 'Pending') {
     return res.status(409).json({ message: 'Payment cannot be reverted after order preparation has started.' });
@@ -330,6 +434,8 @@ const getAdminSummary = async (_req, res) => {
 
 module.exports = {
   cancelMyOrder,
+  checkOrderPayment,
+  expirePendingBakongOrders,
   markOrderRefundSent,
   confirmOrderRefundReceived,
   confirmOrderReceived,
