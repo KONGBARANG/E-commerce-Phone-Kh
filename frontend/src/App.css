@@ -431,6 +431,12 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .success-box { color: #146a4e; background: #e9f8f1; }
 .checkout-empty { padding-block: 90px; }
 .order-complete { min-height: 510px; }
+.bakong-payment-card { width: min(390px, 100%); display: grid; justify-items: center; gap: 10px; margin: 18px 0; padding: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+.bakong-payment-card h2 { margin: 0; font-size: 15px; }
+.bakong-qr { padding: 8px; background: #fff; border-radius: 6px; }
+.bakong-payment-card > strong { color: var(--blue); font-size: 22px; }
+.bakong-payment-card p, .bakong-payment-card small { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+.bakong-payment-success { padding: 10px 14px; color: #146a4e; background: #e9f8f1; border-radius: 6px; font-size: 11px; }
 .complete-check { width: 64px; height: 64px; display: grid; place-items: center; margin-bottom: 20px; color: white; background: #20b982; border-radius: 50%; font-size: 30px; }
 .order-complete h1 { margin: 8px 0; font-size: 26px; }
 .order-number { display: grid; grid-template-columns: auto auto; gap: 9px 15px; margin: 15px 0; padding: 14px 22px; background: white; border: 1px solid var(--line); border-radius: 7px; text-align: left; font-size: 10px; }

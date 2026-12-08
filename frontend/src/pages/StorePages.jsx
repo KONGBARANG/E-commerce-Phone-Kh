@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import ProductCard from '../components/ProductCard';
 import CartIcon from '../components/CartIcon';
 import { useShop } from '../context/useShop';
-import { fetchMyContactMessages, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
+import { checkBakongOrderPayment, fetchMyContactMessages, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
 import { getProductImageUrl } from '../utils/productImage';
 import { TranslateTree } from '../context/LanguageProvider';
 import { QRCodeSVG } from 'qrcode.react';
 
 const money = (amount) => `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const getShippingFee = (subtotal, isAdmin) =>
+  !isAdmin && import.meta.env.PROD && subtotal > 0 && subtotal < 300 ? 3 : 0;
 
 function PageIntro({ eyebrow, title, description }) {
   return <header className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</header>;
@@ -237,7 +239,7 @@ export function CartPage() {
   const activeCouponCode = couponEdited ? coupon : user?.welcomeCouponCode || coupon;
   const applicableDiscount = cartTotal >= discountMinimumSubtotal ? discount : 0;
   const couponBelowMinimum = Boolean(discountCode) && cartTotal < discountMinimumSubtotal;
-  const shipping = cartTotal - applicableDiscount >= 300 || cartTotal === 0 ? 0 : 3;
+  const shipping = getShippingFee(cartTotal - applicableDiscount, user?.role === 'admin');
   const applyCoupon = async () => {
     try {
       const validCoupon = await validateCoupon(activeCouponCode, cartTotal, Boolean(user));
@@ -270,11 +272,9 @@ export function CheckoutPage() {
   const { cart, cartTotal, user, placeOrder, loading } = useShop();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [payment, setPayment] = useState('ABA');
+  const [payment, setPayment] = useState('KHQR');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [paymentReceipt, setPaymentReceipt] = useState('');
-  const [receiptFileName, setReceiptFileName] = useState('');
   const couponCode = searchParams.get('coupon') || '';
   const currentUserId = user?.id || null;
   const isAuthenticated = Boolean(currentUserId);
@@ -295,7 +295,7 @@ export function CheckoutPage() {
   const discount = coupon
     ? coupon.discountAmount || Math.round(cartTotal * coupon.discountPercent) / 100
     : 0;
-  const shipping = cartTotal - discount >= 300 ? 0 : 3;
+  const shipping = getShippingFee(cartTotal - discount, user?.role === 'admin');
   const submit = async (event) => {
     event.preventDefault();
     if (!cart.length) { setError('សូមបន្ថែមផលិតផលក្នុងកន្ត្រកជាមុន។'); return; }
@@ -310,8 +310,6 @@ export function CheckoutPage() {
         address: `${data.get('address')}, ${data.get('city')}`,
         note: data.get('note'),
         payment: payment === 'COD' ? 'COD' : 'KHQR',
-        paymentProvider: payment === 'COD' ? '' : payment,
-        paymentReceipt,
         couponCode,
       });
       navigate(`/order-complete/${order.orderNumber}`, { state: { order } });
@@ -331,10 +329,10 @@ export function CheckoutPage() {
         <div className="form-grid"><label>ឈ្មោះពេញ<input required name="name" defaultValue={user?.name || ''} placeholder="ឧ. សុខា សុវណ្ណ" /></label><label>លេខទូរស័ព្ទ<input required name="phone" type="tel" defaultValue={user?.phone || ''} placeholder="+855 69 601 345" /></label><label className="span-two">អាសយដ្ឋាន<input required name="address" placeholder="ផ្ទះលេខ, ផ្លូវ, សង្កាត់/ឃុំ" /></label><label>ខេត្ត/រាជធានី<input required name="city" placeholder="ភ្នំពេញ" /></label><label>កំណត់ចំណាំ (ស្រេចចិត្ត)<input name="note" placeholder="ព័ត៌មានបន្ថែមសម្រាប់អ្នកដឹកជញ្ជូន" /></label></div>
       </section>
       <section className="form-section"><div className="form-section-heading"><span>02</span><div><h2>វិធីទូទាត់</h2><p>ជ្រើសរើសវិធីទូទាត់ដែលងាយស្រួលសម្រាប់អ្នក</p></div></div>
-        <div className="payment-options">{[['ABA', '▦', 'ABA KHQR', 'ស្កេន KHQR តាមកម្មវិធី ABA'], ['ACLEDA', '▦', 'ACLEDA KHQR', 'ស្កេន KHQR តាមកម្មវិធី ACLEDA'], ['COD', '៛', 'បង់ប្រាក់ពេលទទួល', 'ទូទាត់ជាសាច់ប្រាក់ជាមួយអ្នកដឹកជញ្ជូន']].map(([value, icon, title, desc]) => <label className={`payment-option ${payment === value ? 'selected' : ''}`} key={value}><input type="radio" name="payment" value={value} checked={payment === value} onChange={() => { setPayment(value); setPaymentReceipt(''); setReceiptFileName(''); setError(''); }} /><span className="payment-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><i>{payment === value ? '●' : '○'}</i></label>)}</div>
-        {payment !== 'COD' && <div className="khqr-payment-details"><div className="khqr-code-card"><img src={payment === 'ABA' ? '/payment-aba.png' : '/payment-acleda.png'} alt={`${payment} KHQR របស់ KONG BARANG`} /><div><span className="eyebrow">{payment === 'ABA' ? 'ABA PAY' : 'ACLEDA BANK'}</span><h3>KONG BARANG</h3><p>សូមបញ្ចូលចំនួនប្រាក់ខាងក្រោមក្នុងកម្មវិធីធនាគារ មុនស្កេន QR។</p><strong>{money(cartTotal - discount + shipping)}</strong><small>QR នេះជា static KHQR ហើយមិនបាន encode ចំនួនប្រាក់ជាមុនទេ។ សូមផ្ទៀងផ្ទាត់ឈ្មោះទទួលប្រាក់ មុនបង់។</small></div></div><label className="receipt-upload">បង្កាន់ដៃបង់ប្រាក់<input type="file" accept="image/png,image/jpeg,image/webp" required={!paymentReceipt} onChange={(event) => { const file = event.target.files?.[0]; setPaymentReceipt(''); setReceiptFileName(''); if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { setError('សូមជ្រើសរើសរូបភាព PNG, JPG ឬ WEBP។'); event.target.value = ''; return; } if (file.size > 4 * 1024 * 1024) { setError('ទំហំរូបភាពបង្កាន់ដៃមិនអាចលើស 4 MB បានទេ។'); event.target.value = ''; return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === 'string') { setPaymentReceipt(reader.result); setReceiptFileName(file.name); setError(''); } }; reader.onerror = () => setError('មិនអាចអានរូបភាពបង្កាន់ដៃបានទេ។ សូមព្យាយាមម្ដងទៀត។'); reader.readAsDataURL(file); }} /><small>ផ្ទុករូបភាពភស្តុតាងការទូទាត់ (PNG/JPG/WEBP, អតិបរមា 4 MB)។</small></label>{paymentReceipt && <div className="receipt-upload-preview"><img src={paymentReceipt} alt="មើលរូបបង្កាន់ដៃដែលបានជ្រើសរើស" /><span>បានជ្រើសរើស៖ {receiptFileName}</span></div>}</div>}
+        <div className="payment-options">{[['KHQR', '▦', 'Bakong KHQR', 'ស្កេន QR តាមកម្មវិធីធនាគារដែលគាំទ្រ KHQR'], ['COD', '៛', 'បង់ប្រាក់ពេលទទួល', 'ទូទាត់ជាសាច់ប្រាក់ជាមួយអ្នកដឹកជញ្ជូន']].map(([value, icon, title, desc]) => <label className={`payment-option ${payment === value ? 'selected' : ''}`} key={value}><input type="radio" name="payment" value={value} checked={payment === value} onChange={() => { setPayment(value); setError(''); }} /><span className="payment-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><i>{payment === value ? '●' : '○'}</i></label>)}</div>
+        {payment === 'KHQR' && <p className="secure-note">QR Bakong នឹងបង្ហាញនៅទំព័របន្ទាប់ ក្រោយចុច «បញ្ជាក់ការកុម្ម៉ង់»។ ការទូទាត់នឹងត្រូវបានផ្ទៀងផ្ទាត់ដោយស្វ័យប្រវត្តិ។</p>}
       </section>
-      {(payment === 'COD' || paymentReceipt) ? <button className="button-primary full-button place-order" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : 'បញ្ជាក់ការកុម្ម៉ង់'}</button> : <p className="receipt-required-note">សូមបង់ប្រាក់ និងផ្ទុករូបបង្កាន់ដៃ ដើម្បីបង្ហាញប៊ូតុងបញ្ជាក់ការកុម្ម៉ង់។</p>}<p className="secure-note">🔒 បង្កាន់ដៃ KHQR នឹងរង់ចាំ Admin ផ្ទៀងផ្ទាត់ មិនមែនការបញ្ជាក់ទូទាត់ស្វ័យប្រវត្តិទេ។</p>
+      <button className="button-primary full-button place-order" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : 'បញ្ជាក់ការកុម្ម៉ង់'}</button><p className="secure-note">🔒 ចំនួនប្រាក់ត្រូវបានគណនាផ្ទៀងផ្ទាត់ពី order នៅលើ server។</p>
     </div><aside className="order-summary checkout-summary"><h2>ការកុម្ម៉ង់របស់អ្នក</h2>{cart.map((item) => <div className="checkout-item" key={`${item._id}-${item.selectedColor}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /><div><b>{item.name}</b><small>{item.selectedColor ? `ពណ៌ ${item.selectedColor} · ` : ''}ចំនួន ${item.quantity}</small></div><b>{money(item.price * item.quantity)}</b></div>)}<div className="summary-line"><span>សរុបរង</span><b>{money(cartTotal)}</b></div>{coupon && <div className="summary-line discount-line"><span>កូដ {coupon.code} ({coupon.discountAmount ? money(coupon.discountAmount) : `${coupon.discountPercent}%`})</span><b>−{money(discount)}</b></div>}<div className="summary-line"><span>ដឹកជញ្ជូន</span><b>{shipping ? money(shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="summary-total"><span>សរុបត្រូវបង់</span><b>{money(cartTotal - discount + shipping)}</b></div><p className="secure-note">បង់ប្រាក់មានសុវត្ថិភាព · ទំនិញមានការធានា</p></aside></form>
   </main></TranslateTree>;
 }
@@ -345,10 +343,57 @@ export function OrderCompletePage() {
   const [order, setOrder] = useState(location.state?.order || null);
   const [error, setError] = useState('');
   const [creatingPdf, setCreatingPdf] = useState(false);
+  const qrOrderLoadId = useRef('');
+  const orderPayment = order?.payment;
+  const orderPaymentProvider = order?.paymentProvider;
+  const orderPaymentStatus = order?.paymentStatus;
+  const orderStatus = order?.status;
   useEffect(() => {
-    if (order) return;
-    fetchOrder(id).then(setOrder).catch((requestError) => setError(requestError.message));
-  }, [id, order]);
+    const needsOrderLoad = !order || (
+      orderPaymentProvider === 'BAKONG'
+      && orderPaymentStatus !== 'Paid'
+      && orderStatus !== 'Cancelled'
+      && !order.paymentQr
+    );
+    if (!needsOrderLoad || qrOrderLoadId.current === id) return undefined;
+    qrOrderLoadId.current = id;
+    let active = true;
+    fetchOrder(id)
+      .then((fetchedOrder) => { if (active) setOrder(fetchedOrder); })
+      .catch((requestError) => { if (active) setError(requestError.message); });
+    return () => { active = false; };
+  }, [id, order, orderPaymentProvider, orderPaymentStatus, orderStatus]);
+  useEffect(() => {
+    if (
+      orderPayment !== 'KHQR'
+      || orderPaymentProvider !== 'BAKONG'
+      || orderPaymentStatus === 'Paid'
+      || orderStatus === 'Cancelled'
+    ) return undefined;
+    let active = true;
+    let checking = false;
+    const verifyPayment = async () => {
+      if (checking) return;
+      checking = true;
+      try {
+        const updatedOrder = await checkBakongOrderPayment(id);
+        if (active) {
+          setOrder(updatedOrder);
+          setError('');
+        }
+      } catch (requestError) {
+        if (active) setError(requestError.message);
+      } finally {
+        checking = false;
+      }
+    };
+    verifyPayment();
+    const interval = setInterval(verifyPayment, 8000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [id, orderPayment, orderPaymentProvider, orderPaymentStatus, orderStatus]);
   const downloadReceiptPdf = async () => {
     const receipt = document.querySelector('.customer-print-receipt');
     if (!(receipt instanceof HTMLElement)) {
@@ -399,7 +444,27 @@ export function OrderCompletePage() {
       setCreatingPdf(false);
     }
   };
-  return <TranslateTree><main className="empty-state order-complete"><span className="complete-check">✓</span><span className="eyebrow">ការកុម្ម៉ង់ជោគជ័យ</span><h1>សូមអរគុណសម្រាប់ការកុម្ម៉ង់!</h1><p>យើងបានទទួលការកុម្ម៉ង់របស់អ្នក ហើយកំពុងរៀបចំទំនិញ។</p>{order && <article className="customer-print-receipt"><header className="customer-receipt-header"><div><strong>PHONE KH</strong><span>បង្កាន់ដៃការកុម្ម៉ង់</span></div><div><h2>វិក្កយបត្រ</h2><b>{order.orderNumber}</b></div></header><div className="customer-receipt-meta"><div><span>អតិថិជន</span><b>{order.customer}</b></div><div><span>ទូរស័ព្ទ</span><b>{order.phone}</b></div><div><span>កាលបរិច្ឆេទ</span><b>{order.createdAt ? new Date(order.createdAt).toLocaleString() : '—'}</b></div><div><span>វិធីទូទាត់</span><b>{order.payment === 'COD' ? 'បង់ប្រាក់ពេលទទួល' : `${order.paymentProvider || 'KHQR'} · KHQR`} · {order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់'}</b></div><div className="customer-receipt-address"><span>អាសយដ្ឋានដឹកជញ្ជូន</span><b>{order.address}</b></div></div><div className="customer-receipt-items"><div className="customer-receipt-item-head"><span>ផលិតផល</span><span>សរុប</span></div>{order.items?.map((item, index) => <div className="customer-receipt-item" key={`${item.product || item.name}-${index}`}><span>{item.name}{[item.storage, item.color].filter(Boolean).length ? ` · ${[item.storage, item.color].filter(Boolean).join(' · ')}` : ''} × ${item.quantity}</span><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="customer-receipt-totals"><div><span>សរុបរង</span><b>{money(order.subtotal)}</b></div>{order.discount > 0 && <div><span>បញ្ចុះតម្លៃ{order.discountCode ? ` (${order.discountCode})` : ''}</span><b>−{money(order.discount)}</b></div>}<div><span>ដឹកជញ្ជូន</span><b>{order.shipping ? money(order.shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="customer-receipt-grand-total"><span>សរុបត្រូវបង់</span><b>{money(order.total)}</b></div></div><footer>សូមអរគុណដែលបានគាំទ្រ PHONE KH</footer></article>}{error && <p className="error-text">{error}</p>}{order && <><button className="button-primary customer-print-button" type="button" onClick={downloadReceiptPdf} disabled={creatingPdf}>{creatingPdf ? 'កំពុងបង្កើត PDF...' : '⬇ ទាញយកវិក្កយបត្រ PDF'}</button><small className="customer-pdf-help">PDF នឹងទាញយកទៅក្នុងឧបករណ៍របស់អ្នកដោយផ្ទាល់។</small></>}<Link className="button-primary" to={order?.user ? '/account' : '/products'}>{order?.user ? 'មើលស្ថានភាពការកុម្ម៉ង់' : 'បន្តទិញទំនិញ'}</Link></main></TranslateTree>;
+  return <TranslateTree><main className="empty-state order-complete">
+    <span className="complete-check">✓</span>
+    <span className="eyebrow">ការកុម្ម៉ង់ជោគជ័យ</span>
+    <h1>សូមអរគុណសម្រាប់ការកុម្ម៉ង់!</h1>
+    <p>{order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' ? 'សូមស្កេន QR ដើម្បីបង់ប្រាក់។ យើងកំពុងផ្ទៀងផ្ទាត់ជាមួយ Bakong ដោយស្វ័យប្រវត្តិ។' : 'យើងបានទទួលការកុម្ម៉ង់របស់អ្នក ហើយកំពុងរៀបចំទំនិញ។'}</p>
+    {order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && order.paymentQr && <section className="bakong-payment-card" aria-live="polite">
+      <h2>Bakong KHQR · {order.orderNumber}</h2>
+      <div className="bakong-qr"><QRCodeSVG value={order.paymentQr} size={240} level="M" includeMargin /></div>
+      <strong>{money(order.total)}</strong>
+      <p>សូមពិនិត្យចំនួនប្រាក់ និងឈ្មោះទទួលប្រាក់ មុនបញ្ជាក់ការទូទាត់ក្នុងកម្មវិធីធនាគារ។</p>
+      {order.paymentExpiresAt && <small>QR ផុតកំណត់៖ {new Date(order.paymentExpiresAt).toLocaleTimeString()}</small>}
+      <small>ស្ថានភាព៖ កំពុងរង់ចាំការទូទាត់។ ទំព័រនេះពិនិត្យស្ថានភាពដោយស្វ័យប្រវត្តិ។</small>
+    </section>}
+    {order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && !order.paymentQr && <p className="form-error" role="alert">មិនអាចទាញ QR Bakong សម្រាប់ការកុម្ម៉ង់នេះបានទេ។ សូម refresh ទំព័រ ឬទាក់ទង Admin។</p>}
+    {order?.paymentProvider === 'BAKONG' && order.paymentStatus === 'Paid' && <p className="bakong-payment-success">បានផ្ទៀងផ្ទាត់ការទូទាត់ជាមួយ Bakong រួចរាល់។</p>}
+    {order?.status === 'Cancelled' && <p className="form-error">ការកុម្ម៉ង់នេះត្រូវបានបោះបង់ ព្រោះ QR បានផុតកំណត់ ឬអ្នកបានបោះបង់ការកុម្ម៉ង់។</p>}
+    {order && <article className="customer-print-receipt"><header className="customer-receipt-header"><div><strong>PHONE KH</strong><span>បង្កាន់ដៃការកុម្ម៉ង់</span></div><div><h2>វិក្កយបត្រ</h2><b>{order.orderNumber}</b></div></header><div className="customer-receipt-meta"><div><span>អតិថិជន</span><b>{order.customer}</b></div><div><span>ទូរស័ព្ទ</span><b>{order.phone}</b></div><div><span>កាលបរិច្ឆេទ</span><b>{order.createdAt ? new Date(order.createdAt).toLocaleString() : '—'}</b></div><div><span>វិធីទូទាត់</span><b>{order.payment === 'COD' ? 'បង់ប្រាក់ពេលទទួល' : `${order.paymentProvider || 'KHQR'} · KHQR`} · {order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់'}</b></div><div className="customer-receipt-address"><span>អាសយដ្ឋានដឹកជញ្ជូន</span><b>{order.address}</b></div></div><div className="customer-receipt-items"><div className="customer-receipt-item-head"><span>ផលិតផល</span><span>សរុប</span></div>{order.items?.map((item, index) => <div className="customer-receipt-item" key={`${item.product || item.name}-${index}`}><span>{item.name}{[item.storage, item.color].filter(Boolean).length ? ` · ${[item.storage, item.color].filter(Boolean).join(' · ')}` : ''} × ${item.quantity}</span><b>{money(item.price * item.quantity)}</b></div>)}</div><div className="customer-receipt-totals"><div><span>សរុបរង</span><b>{money(order.subtotal)}</b></div>{order.discount > 0 && <div><span>បញ្ចុះតម្លៃ{order.discountCode ? ` (${order.discountCode})` : ''}</span><b>−{money(order.discount)}</b></div>}<div><span>ដឹកជញ្ជូន</span><b>{order.shipping ? money(order.shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="customer-receipt-grand-total"><span>សរុបត្រូវបង់</span><b>{money(order.total)}</b></div></div><footer>សូមអរគុណដែលបានគាំទ្រ PHONE KH</footer></article>}
+    {error && <p className="error-text" role="alert">{error}</p>}
+    {order && <><button className="button-primary customer-print-button" type="button" onClick={downloadReceiptPdf} disabled={creatingPdf}>{creatingPdf ? 'កំពុងបង្កើត PDF...' : '⬇ ទាញយកវិក្កយបត្រ PDF'}</button><small className="customer-pdf-help">PDF នឹងទាញយកទៅក្នុងឧបករណ៍របស់អ្នកដោយផ្ទាល់។</small></>}
+    <Link className="button-primary" to={order?.user ? '/account' : '/products'}>{order?.user ? 'មើលស្ថានភាពការកុម្ម៉ង់' : 'បន្តទិញទំនិញ'}</Link>
+  </main></TranslateTree>;
 }
 
 export function LoginPage({ register = false }) {
@@ -460,6 +525,7 @@ export function AccountPage() {
   const [cancellationError, setCancellationError] = useState('');
   const [cancellationNotice, setCancellationNotice] = useState('');
   const [cancellationSaving, setCancellationSaving] = useState(false);
+  const cancellationNeedsRefund = cancellationOrder?.payment === 'KHQR' && cancellationOrder.paymentStatus === 'Paid';
   const [refundConfirmationOrder, setRefundConfirmationOrder] = useState('');
   const [receiptConfirmationOrder, setReceiptConfirmationOrder] = useState('');
   const [contactMessages, setContactMessages] = useState([]);
@@ -556,7 +622,7 @@ export function AccountPage() {
   const submitOrderCancellation = async (event) => {
     event.preventDefault();
     if (!cancellationOrder) return;
-    if (cancellationOrder.payment === 'KHQR' && !refundQrDraft) {
+    if (cancellationNeedsRefund && !refundQrDraft) {
       setCancellationError('សូមដាក់រូបភាព QR គណនីដែលត្រូវទទួលប្រាក់ត្រឡប់។');
       return;
     }
@@ -564,7 +630,7 @@ export function AccountPage() {
     setCancellationError('');
     try {
       await cancelOrder(cancellationOrder.orderNumber, refundQrDraft);
-      setCancellationNotice(`ការកុម្ម៉ង់ ${cancellationOrder.orderNumber} ត្រូវបានបោះបង់${cancellationOrder.payment === 'KHQR' ? '។ សំណើសងប្រាក់ត្រូវបានផ្ញើទៅ Admin' : ''}។`);
+      setCancellationNotice(`ការកុម្ម៉ង់ ${cancellationOrder.orderNumber} ត្រូវបានបោះបង់${cancellationNeedsRefund ? '។ សំណើសងប្រាក់ត្រូវបានផ្ញើទៅ Admin' : ''}។`);
       setCancellationOrder(null);
       setRefundQrDraft('');
     } catch (requestError) {
@@ -633,7 +699,7 @@ export function AccountPage() {
           <div className="section-heading"><div><h2>ការកុម្ម៉ង់របស់ខ្ញុំ</h2><p>តាមដាន និងមើលប្រវត្តិការទិញរបស់អ្នក</p></div><Link className="text-link" to="/products">ទិញទំនិញ</Link></div>
           {cancellationNotice && <p className="success-box" role="status">{cancellationNotice}</p>}
           {cancellationError && !cancellationOrder && <p className="form-error" role="alert">{cancellationError}</p>}
-          {orders.length ? orders.map((order) => <div className="account-order" key={order._id}><div><small>លេខកុម្ម៉ង់</small><b>{order.orderNumber}</b></div><div><small>កាលបរិច្ឆេទ</small><b>{new Date(order.createdAt).toLocaleDateString()}</b></div><div><small>សរុប</small><b>{money(order.total)}</b></div><span className="status-pill">{order.status === 'Pending' ? 'រង់ចាំ' : order.status === 'Processing' ? 'កំពុងរៀបចំ' : order.status === 'Completed' ? 'ដល់ទីតាំង · រង់ចាំទទួល' : order.status === 'Received' ? 'បានទទួលទំនិញ' : 'បានបោះបង់'}</span>{order.status === 'Completed' && <button className="button-primary refund-received-button" type="button" disabled={receiptConfirmationOrder === order.orderNumber} onClick={() => acknowledgeOrderReceived(order.orderNumber)}>{receiptConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលទំនិញ'}</button>}{order.refundStatus === 'Requested' && <span className="refund-status">កំពុងរង់ចាំ Admin បាញ់ប្រាក់</span>}{['Sent', 'Completed'].includes(order.refundStatus) && <><span className="refund-status">Admin បានបាញ់ប្រាក់ · សូមពិនិត្យគណនី</span><button className="button-primary refund-received-button" type="button" disabled={refundConfirmationOrder === order.orderNumber} onClick={() => acknowledgeRefund(order.orderNumber)}>{refundConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលប្រាក់'}</button></>}{order.refundStatus === 'Received' && <span className="refund-status complete">បានទទួលប្រាក់សងវិញ</span>}{['Pending', 'Processing'].includes(order.status) && <button className="table-action account-cancel-button" type="button" onClick={() => { setCancellationOrder(order); setCancellationError(''); setCancellationNotice(''); }}>បោះបង់ការកុម្ម៉ង់</button>}</div>) : null}
+          {orders.length ? orders.map((order) => <div className="account-order" key={order._id}><div><small>លេខកុម្ម៉ង់</small><b>{order.orderNumber}</b></div><div><small>កាលបរិច្ឆេទ</small><b>{new Date(order.createdAt).toLocaleDateString()}</b></div><div><small>សរុប</small><b>{money(order.total)}</b></div><span className="status-pill">{order.status === 'Pending' ? 'រង់ចាំ' : order.status === 'Processing' ? 'កំពុងរៀបចំ' : order.status === 'Completed' ? 'ដល់ទីតាំង · រង់ចាំទទួល' : order.status === 'Received' ? 'បានទទួលទំនិញ' : 'បានបោះបង់'}</span>{order.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status === 'Pending' && <Link className="table-action account-cancel-button" to={`/order-complete/${order.orderNumber}`}>បន្តទូទាត់ Bakong</Link>}{order.status === 'Completed' && <button className="button-primary refund-received-button" type="button" disabled={receiptConfirmationOrder === order.orderNumber} onClick={() => acknowledgeOrderReceived(order.orderNumber)}>{receiptConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលទំនិញ'}</button>}{order.refundStatus === 'Requested' && <span className="refund-status">កំពុងរង់ចាំ Admin បាញ់ប្រាក់</span>}{['Sent', 'Completed'].includes(order.refundStatus) && <><span className="refund-status">Admin បានបាញ់ប្រាក់ · សូមពិនិត្យគណនី</span><button className="button-primary refund-received-button" type="button" disabled={refundConfirmationOrder === order.orderNumber} onClick={() => acknowledgeRefund(order.orderNumber)}>{refundConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលប្រាក់'}</button></>}{order.refundStatus === 'Received' && <span className="refund-status complete">បានទទួលប្រាក់សងវិញ</span>}{['Pending', 'Processing'].includes(order.status) && <button className="table-action account-cancel-button" type="button" onClick={() => { setCancellationOrder(order); setCancellationError(''); setCancellationNotice(''); }}>បោះបង់ការកុម្ម៉ង់</button>}</div>) : null}
           {!orders.length && <p className="account-orders-empty">មិនទាន់មានការកុម្ម៉ង់ទេ។</p>}
           <div className="account-message-threads">
             <div className="section-heading"><div><h2>សាររបស់ខ្ញុំ</h2><p>សំណើដែលអ្នកបានផ្ញើ និងចម្លើយពី PHONE KH</p></div><Link className="text-link" to="/contact">ផ្ញើសារថ្មី</Link></div>
@@ -642,7 +708,7 @@ export function AccountPage() {
           </div>
         </section>
       </div>
-      {cancellationOrder && <div className="receipt-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeCancellation(); }}><form className="receipt-modal cancellation-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" onSubmit={submitOrderCancellation}><header><div><h2 id="cancel-order-title">បោះបង់ការកុម្ម៉ង់ · {cancellationOrder.orderNumber}</h2><p>{cancellationOrder.payment === 'KHQR' ? 'សូមបញ្ចូល QR គណនី ABA/ACLEDA របស់អ្នក ដើម្បីឲ្យ Admin ផ្ទេរប្រាក់ត្រឡប់។' : 'តើអ្នកប្រាកដថាចង់បោះបង់ការកុម្ម៉ង់នេះទេ?'}</p></div><button type="button" onClick={closeCancellation} aria-label="បិទផ្ទាំង" disabled={cancellationSaving}>×</button></header>{cancellationOrder.payment === 'KHQR' && <><label className="refund-qr-upload">រូបភាព QR សម្រាប់ទទួលប្រាក់ត្រឡប់<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleRefundQrChange} required={!refundQrDraft} /></label>{refundQrDraft && <img className="refund-qr-preview" src={refundQrDraft} alt="QR សម្រាប់ទទួលប្រាក់ត្រឡប់" />}</>}{cancellationError && <p className="form-error" role="alert">{cancellationError}</p>}<footer><button className="table-action" type="button" onClick={closeCancellation} disabled={cancellationSaving}>ត្រឡប់</button><button className="button-primary cancel-submit-button" type="submit" disabled={cancellationSaving}>{cancellationSaving ? 'កំពុងដំណើរការ...' : 'បញ្ជាក់ការបោះបង់'}</button></footer></form></div>}
+      {cancellationOrder && <div className="receipt-modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) closeCancellation(); }}><form className="receipt-modal cancellation-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-order-title" onSubmit={submitOrderCancellation}><header><div><h2 id="cancel-order-title">បោះបង់ការកុម្ម៉ង់ · {cancellationOrder.orderNumber}</h2><p>{cancellationNeedsRefund ? 'សូមបញ្ចូល QR គណនី ABA/ACLEDA របស់អ្នក ដើម្បីឲ្យ Admin ផ្ទេរប្រាក់ត្រឡប់។' : 'តើអ្នកប្រាកដថាចង់បោះបង់ការកុម្ម៉ង់នេះទេ?'}</p></div><button type="button" onClick={closeCancellation} aria-label="បិទផ្ទាំង" disabled={cancellationSaving}>×</button></header>{cancellationNeedsRefund && <><label className="refund-qr-upload">រូបភាព QR សម្រាប់ទទួលប្រាក់ត្រឡប់<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleRefundQrChange} required={!refundQrDraft} /></label>{refundQrDraft && <img className="refund-qr-preview" src={refundQrDraft} alt="QR សម្រាប់ទទួលប្រាក់ត្រឡប់" />}</>}{cancellationError && <p className="form-error" role="alert">{cancellationError}</p>}<footer><button className="table-action" type="button" onClick={closeCancellation} disabled={cancellationSaving}>ត្រឡប់</button><button className="button-primary cancel-submit-button" type="submit" disabled={cancellationSaving}>{cancellationSaving ? 'កំពុងដំណើរការ...' : 'បញ្ជាក់ការបោះបង់'}</button></footer></form></div>}
     </main></TranslateTree>
   );
 }

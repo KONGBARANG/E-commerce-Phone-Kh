@@ -123,6 +123,8 @@ export async function logoutAccount() {
 
 export const fetchMyOrders = () => request('/orders/mine', { auth: true });
 export const fetchOrder = (orderNumber) => request(`/orders/${encodeURIComponent(orderNumber)}`, { auth: true, cart: true });
+export const checkBakongOrderPayment = (orderNumber) =>
+  request(`/orders/mine/${encodeURIComponent(orderNumber)}/check-payment`, { method: 'POST', body: {}, auth: true });
 export const cancelMyOrder = (orderNumber, refundQr = '') =>
   request(`/orders/mine/${encodeURIComponent(orderNumber)}/cancel`, { method: 'PATCH', body: { refundQr }, auth: true });
 export const confirmMyRefundReceived = (orderNumber) =>
