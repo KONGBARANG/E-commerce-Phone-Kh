@@ -1,6 +1,7 @@
 const express = require('express');
 const {
   cancelMyOrder,
+  checkOrderPayment,
   confirmOrderRefundReceived,
   confirmOrderReceived,
   createOrder,
@@ -21,6 +22,7 @@ const validateObjectBody = require('../middleware/validateObjectBody');
 const router = express.Router();
 router.post('/', requireAuth, validateObjectBody, createOrder);
 router.get('/mine', requireAuth, getMyOrders);
+router.post('/mine/:orderNumber/check-payment', requireAuth, validateObjectBody, checkOrderPayment);
 router.patch('/mine/:orderNumber/cancel', requireAuth, validateObjectBody, cancelMyOrder);
 router.patch('/mine/:orderNumber/refund-received', requireAuth, validateObjectBody, confirmOrderRefundReceived);
 router.patch('/mine/:orderNumber/received', requireAuth, validateObjectBody, confirmOrderReceived);
