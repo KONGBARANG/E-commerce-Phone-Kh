@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    emailKey: { type: String, lowercase: true, trim: true, select: false },
     phone: { type: String, default: '', trim: true },
     profileImage: { type: String, default: '', maxlength: 1400000 },
     welcomeCouponCode: { type: String, default: '', maxlength: 40 },
@@ -22,5 +23,7 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+userSchema.index({ emailKey: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model('User', userSchema);

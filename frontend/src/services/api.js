@@ -88,6 +88,17 @@ export async function registerAccount(details) {
   return data.user;
 }
 
+export const requestEmailOtp = (email) =>
+  request('/auth/email-otp', { method: 'POST', body: { email } });
+export const verifyEmailOtp = (email, code) =>
+  request('/auth/email-otp/verify', { method: 'POST', body: { email, code } });
+export const requestPasswordResetOtp = (email) =>
+  request('/auth/password-reset/request', { method: 'POST', body: { email } });
+export const verifyPasswordResetOtp = (email, code) =>
+  request('/auth/password-reset/verify', { method: 'POST', body: { email, code } });
+export const resetPassword = (email, resetToken, newPassword) =>
+  request('/auth/password-reset/confirm', { method: 'POST', body: { email, resetToken, newPassword } });
+
 export async function loginAccount(credentials) {
   const data = await request('/auth/login', { method: 'POST', body: credentials });
   localStorage.setItem(AUTH_KEY, data.token);
