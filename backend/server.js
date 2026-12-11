@@ -11,7 +11,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const couponRoutes = require('./routes/couponRoutes');
 const contactRoutes = require('./routes/contactRoutes');
 const searchHistoryRoutes = require('./routes/searchHistoryRoutes');
-const { seedAdmin } = require('./controllers/authController');
+const { migrateUserEmailKeys, seedAdmin } = require('./controllers/authController');
 const { expirePendingBakongOrders } = require('./controllers/orderController');
 
 dotenv.config();
@@ -50,6 +50,7 @@ app.use((error, _req, res, _next) => {
 
 const initializeDatabase = async () => {
   await connectDB();
+  await migrateUserEmailKeys();
   await Cart.updateMany({ user: { $type: 'objectId' } }, { $unset: { expiresAt: 1 } });
   await Coupon.updateOne(
     { code: 'PHONE10' },

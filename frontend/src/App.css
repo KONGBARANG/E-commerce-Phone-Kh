@@ -458,7 +458,14 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .auth-form > p { margin: 6px 0 20px; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .auth-form label { margin: 8px 0; text-align: left; font-size: 11px; line-height: 1.5; }
 .auth-form input { font-size: 12px; }
+.password-input-wrap { position: relative; display: block; width: 100%; }
+.password-input-wrap input { padding-right: 40px; }
+.password-visibility-toggle { position: absolute; top: 50%; right: 9px; display: grid; width: 26px; height: 26px; place-items: center; padding: 0; color: var(--muted); background: transparent; border: 0; border-radius: 4px; cursor: pointer; transform: translateY(-50%); }
+.password-visibility-toggle:hover { color: var(--blue); }
+.password-visibility-toggle:focus-visible { outline: 2px solid #97baf2; }
+.password-visibility-toggle svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .auth-form .button-primary { margin-top: 11px; }
+.auth-email-change { align-self: flex-start; margin-top: 4px; padding: 0; color: var(--blue); background: transparent; border: 0; cursor: pointer; font-size: 10px; }
 .auth-switch { margin-top: 16px; color: #778497; text-align: center; font-size: 11px; line-height: 1.6; }
 .auth-switch a { color: var(--blue); font-weight: 700; }
 .demo-notice { margin-top: 14px; color: #929eac; text-align: center; font-size: 8px; }

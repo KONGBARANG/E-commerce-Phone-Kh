@@ -30,6 +30,8 @@ The API reads `backend/.env`. If that file already contains your database connec
 - `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` of at least 12 characters. The API creates this administrator on startup if the email is unused. If the email already belongs to a customer, the API refuses to promote it automatically; assign the role directly in MongoDB or use another unused admin email.
 - `CLIENT_ORIGIN` to the frontend origin(s) allowed to call the API.
 - `BAKONG_ACCOUNT` and `BAKONG_TOKEN` for the store's Bakong account and Bakong Open API token. Keep both values on the backend only; never expose the token as a `VITE_` variable.
+- `SMTP_USER` and `SMTP_APP_PASSWORD` for a Gmail account used to send registration and password-reset verification codes. Create a Google App Password for the sending account and keep it only in `backend/.env`; optional `SMTP_HOST`, `SMTP_PORT`, and `SMTP_FROM` settings are shown in [`backend/.env.example`](./backend/.env.example). Registration accepts Gmail addresses only and requires a one-time code before an account is created.
+- Gmail dot variations, plus-address aliases, and `googlemail.com` addresses are normalized to one mailbox so they cannot be used to create multiple accounts. Existing accounts are migrated to a unique mailbox key when the API starts.
 
 Never commit `backend/.env` or share its database credentials.
 

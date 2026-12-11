@@ -3,9 +3,10 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import ProductCard from '../components/ProductCard';
 import CartIcon from '../components/CartIcon';
 import { useShop } from '../context/useShop';
-import { checkBakongOrderPayment, fetchMyContactMessages, fetchOrder, replyToMyContactMessage, submitContactMessage, validateCoupon } from '../services/api';
+import { checkBakongOrderPayment, fetchMyContactMessages, fetchOrder, replyToMyContactMessage, requestEmailOtp, requestPasswordResetOtp, resetPassword, submitContactMessage, validateCoupon, verifyEmailOtp, verifyPasswordResetOtp } from '../services/api';
 import { getProductImageUrl } from '../utils/productImage';
 import { TranslateTree } from '../context/LanguageProvider';
+import { useLanguage } from '../context/useLanguage';
 import { QRCodeSVG } from 'qrcode.react';
 
 const money = (amount) => `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -478,7 +479,29 @@ export function LoginPage({ register = false }) {
     ? requestedNext
     : '/account';
   const [error, setError] = useState('');
+  const [otpMessage, setOtpMessage] = useState('');
+  const [registrationEmail, setRegistrationEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpStage, setOtpStage] = useState(0);
+  const [verificationToken, setVerificationToken] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const sendOtp = async () => {
+    setSubmitting(true);
+    setError('');
+    setOtpMessage('');
+    setOtp('');
+    try {
+      const result = await requestEmailOtp(registrationEmail);
+      setOtpStage(1);
+      setOtpMessage(result.message);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -486,14 +509,28 @@ export function LoginPage({ register = false }) {
     setError('');
     try {
       const credentials = {
-        email: data.get('email'),
+        email: register ? registrationEmail : data.get('email'),
         password: data.get('password'),
       };
       if (register) {
+        if (otpStage === 0) {
+          const result = await requestEmailOtp(registrationEmail);
+          setOtpStage(1);
+          setOtpMessage(result.message);
+          return;
+        }
+        if (otpStage === 1) {
+          const result = await verifyEmailOtp(registrationEmail, data.get('otp'));
+          setVerificationToken(result.verificationToken);
+          setOtpStage(2);
+          setOtpMessage('អ៊ីមែលរបស់អ្នកត្រូវបានផ្ទៀងផ្ទាត់រួចរាល់។');
+          return;
+        }
         await signUp({
           ...credentials,
           name: data.get('name'),
           phone: data.get('phone') || '',
+          verificationToken,
         });
       } else {
         await signIn(credentials);
@@ -506,8 +543,187 @@ export function LoginPage({ register = false }) {
     }
   };
   const authSwitchPath = `${register ? '/login' : '/register'}?next=${encodeURIComponent(nextPath)}`;
-  return <TranslateTree><main className="auth-page"><div className="auth-art"><span className="eyebrow">PHONE KH MEMBERS</span><h2>ពិភពបច្ចេកវិទ្យា<br />ចាប់ផ្ដើមពីទីនេះ</h2><p>ចូលរួមជាមួយ PHONE KH និងទទួលបានបទពិសោធន៍ទិញទំនិញកាន់តែងាយស្រួល។</p><div className="auth-art-mark">P<span>K</span></div></div><form className="auth-form" onSubmit={submit}><h1>{register ? 'ចូលរួមជាមួយយើង' : 'ចូលគណនីរបស់អ្នក'}</h1><p>{nextPath === '/cart' || nextPath.startsWith('/checkout') ? 'សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីបន្តការទិញទំនិញរបស់អ្នក។' : 'បញ្ចូលព័ត៌មានរបស់អ្នកដើម្បីបន្ត'}</p>{error && <div className="form-error">{error}</div>}
-    {register && <label>ឈ្មោះពេញ<input required name="name" placeholder="ឈ្មោះរបស់អ្នក" /></label>}<label>អ៊ីមែល<input required name="email" type="email" placeholder="you@example.com" /></label>{register && <label>លេខទូរស័ព្ទ<input name="phone" type="tel" placeholder="+855 69 601 345" /></label>}<label>ពាក្យសម្ងាត់<input required name="password" type="password" minLength="6" placeholder="យ៉ាងតិច 6 តួអក្សរ" /></label><button className="button-primary full-button" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : register ? 'បង្កើតគណនី' : 'ចូលគណនី'}</button><div className="auth-switch">{register ? 'មានគណនីរួចហើយ?' : 'មិនទាន់មានគណនី?'} <Link to={authSwitchPath}>{register ? 'ចូលគណនី' : 'ចុះឈ្មោះឥឡូវនេះ'}</Link></div></form></main></TranslateTree>;
+  return <TranslateTree><main className="auth-page">
+    <div className="auth-art"><span className="eyebrow">PHONE KH MEMBERS</span><h2>ពិភពបច្ចេកវិទ្យា<br />ចាប់ផ្ដើមពីទីនេះ</h2><p>ចូលរួមជាមួយ PHONE KH និងទទួលបានបទពិសោធន៍ទិញទំនិញកាន់តែងាយស្រួល។</p><div className="auth-art-mark">P<span>K</span></div></div>
+    <form className="auth-form" onSubmit={submit}>
+      <h1>{register ? 'ចូលរួមជាមួយយើង' : 'ចូលគណនីរបស់អ្នក'}</h1>
+      <p>{nextPath === '/cart' || nextPath.startsWith('/checkout') ? 'សូមចូលគណនី ឬបង្កើតគណនី ដើម្បីបន្តការទិញទំនិញរបស់អ្នក។' : 'បញ្ចូលព័ត៌មានរបស់អ្នកដើម្បីបន្ត'}</p>
+      {error && <div className="form-error" role="alert">{error}</div>}
+      {otpMessage && <div className="success-box" role="status">{otpMessage}</div>}
+      {register && <label>ឈ្មោះពេញ<input required={otpStage === 2} name="name" placeholder="ឈ្មោះរបស់អ្នក" /></label>}
+      <label>អ៊ីមែល<input
+        required
+        name="email"
+        type="email"
+        placeholder={register ? 'you@gmail.com' : 'you@example.com'}
+        value={register ? registrationEmail : undefined}
+        onChange={register ? (event) => {
+          const nextEmail = event.target.value;
+          if (nextEmail.trim().toLowerCase() !== registrationEmail.trim().toLowerCase()) {
+            setOtpStage(0);
+            setVerificationToken('');
+            setOtpMessage('');
+            setOtp('');
+          }
+          setRegistrationEmail(nextEmail);
+        } : undefined}
+      /></label>
+      {register && <label>លេខទូរស័ព្ទ<input name="phone" type="tel" placeholder="+855 123456789" /></label>}
+      {register && otpStage === 1 && <label>លេខកូដ OTP<input
+        required
+        name="otp"
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]{6}"
+        maxLength="6"
+        value={otp}
+        onChange={(event) => setOtp(event.target.value)}
+        placeholder="បញ្ចូលលេខកូដ 6 ខ្ទង់"
+      /></label>}
+      <PasswordField
+        label="ពាក្យសម្ងាត់"
+        required={!register || otpStage === 2}
+        name="password"
+        autoComplete={register ? 'new-password' : 'current-password'}
+        minLength={!register || otpStage === 2 ? 6 : undefined}
+        maxLength={register ? 128 : undefined}
+        placeholder="យ៉ាងតិច 6 តួអក្សរ"
+      />
+      {register && otpStage === 1 && <button className="auth-email-change" type="button" onClick={sendOtp} disabled={submitting}>មិនទទួលបានកូដ? ផ្ញើម្ដងទៀត</button>}
+      {!register && <div className="auth-switch"><Link to="/forgot-password">ភ្លេចពាក្យសម្ងាត់?</Link></div>}
+      <button className="button-primary full-button" type="submit" disabled={submitting}>
+        {submitting ? 'កំពុងដំណើរការ...' : register ? otpStage === 0 ? 'ផ្ញើ OTP ទៅ Gmail' : otpStage === 1 ? 'ផ្ទៀងផ្ទាត់ OTP' : 'បង្កើតគណនី' : 'ចូលគណនី'}
+      </button>
+      <div className="auth-switch">{register ? 'មានគណនីរួចហើយ?' : 'មិនទាន់មានគណនី?'} <Link to={authSwitchPath}>{register ? 'ចូលគណនី' : 'ចុះឈ្មោះឥឡូវនេះ'}</Link></div>
+    </form>
+  </main></TranslateTree>;
+}
+
+function PasswordField({ label, ...inputProps }) {
+  const { language } = useLanguage();
+  const [visible, setVisible] = useState(false);
+  const toggleLabel = visible
+    ? language === 'km' ? 'លាក់ពាក្យសម្ងាត់' : 'Hide password'
+    : language === 'km' ? 'បង្ហាញពាក្យសម្ងាត់' : 'Show password';
+
+  return <label>{label}<span className="password-input-wrap">
+    <input {...inputProps} type={visible ? 'text' : 'password'} />
+    <button
+      className="password-visibility-toggle"
+      type="button"
+      aria-label={toggleLabel}
+      aria-pressed={visible}
+      title={toggleLabel}
+      onClick={() => setVisible((current) => !current)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+        {!visible && <path d="m3 3 18 18" />}
+      </svg>
+    </button>
+  </span></label>;
+}
+
+export function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [stage, setStage] = useState(0);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const resendOtp = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      const result = await requestPasswordResetOtp(email);
+      setMessage(result.message);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setSubmitting(true);
+    setError('');
+    try {
+      if (stage === 0) {
+        const result = await requestPasswordResetOtp(email);
+        setMessage(result.message);
+        setStage(1);
+      } else if (stage === 1) {
+        const result = await verifyPasswordResetOtp(email, data.get('otp'));
+        setResetToken(result.resetToken);
+        setMessage('បានផ្ទៀងផ្ទាត់ Gmail រួចរាល់។ សូមដាក់ពាក្យសម្ងាត់ថ្មី។');
+        setStage(2);
+      } else if (stage === 2) {
+        const result = await resetPassword(email, resetToken, data.get('newPassword'));
+        setMessage(result.message);
+        setStage(3);
+      }
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return <TranslateTree><main className="auth-page">
+    <div className="auth-art"><span className="eyebrow">PHONE KH ACCOUNT</span><h2>ស្តារគណនីរបស់អ្នកឡើងវិញ</h2><p>ផ្ទៀងផ្ទាត់ Gmail របស់អ្នក ដើម្បីកំណត់ពាក្យសម្ងាត់ថ្មី។</p><div className="auth-art-mark">P<span>K</span></div></div>
+    <form className="auth-form" onSubmit={submit}>
+      <h1>ភ្លេចពាក្យសម្ងាត់?</h1>
+      <p>យើងនឹងផ្ញើ OTP ទៅ Gmail ដែលបានភ្ជាប់ជាមួយគណនី PHONE KH របស់អ្នក។</p>
+      {error && <div className="form-error" role="alert">{error}</div>}
+      {message && <div className="success-box" role="status">{message}</div>}
+      {stage < 3 && <>
+        <label>អ៊ីមែល Gmail<input
+          required
+          name="email"
+          type="email"
+          value={email}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            setOtp('');
+            setResetToken('');
+            setStage(0);
+            setMessage('');
+          }}
+          placeholder="you@gmail.com"
+        /></label>
+        {stage === 1 && <label>លេខកូដ OTP<input
+          required
+          name="otp"
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]{6}"
+          maxLength="6"
+          value={otp}
+          onChange={(event) => setOtp(event.target.value)}
+          placeholder="បញ្ចូលលេខកូដ 6 ខ្ទង់"
+        /></label>}
+        {stage === 1 && <button className="auth-email-change" type="button" onClick={resendOtp} disabled={submitting}>មិនទទួលបានកូដ? ផ្ញើម្ដងទៀត</button>}
+        {stage === 2 && <PasswordField
+          label="ពាក្យសម្ងាត់ថ្មី"
+          required
+          name="newPassword"
+          autoComplete="new-password"
+          minLength="6"
+          maxLength="128"
+          placeholder="យ៉ាងតិច 6 តួអក្សរ"
+        />}
+        <button className="button-primary full-button" type="submit" disabled={submitting}>
+          {submitting ? 'កំពុងដំណើរការ...' : stage === 0 ? 'ផ្ញើ OTP' : stage === 1 ? 'ផ្ទៀងផ្ទាត់ OTP' : 'កំណត់ពាក្យសម្ងាត់ថ្មី'}
+        </button>
+      </>}
+      <div className="auth-switch"><Link to="/login">ត្រឡប់ទៅចូលគណនី</Link></div>
+    </form>
+  </main></TranslateTree>;
 }
 
 export function AccountPage() {
