@@ -7,6 +7,7 @@ import {
   CartPage,
   CheckoutPage,
   ContactPage,
+  ForgotPasswordPage,
   LoginPage,
   OrderCompletePage,
   ProductDetailsPage,
@@ -40,6 +41,7 @@ function AppRoutes() {
       <Route path="/order-complete/:id" element={<OrderCompletePage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<LoginPage register />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/account" element={<AccountPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
