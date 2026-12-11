@@ -17,6 +17,8 @@ const { expirePendingBakongOrders } = require('./controllers/orderController');
 dotenv.config();
 
 const app = express();
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+
 const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
   .map((origin) => origin.trim());
