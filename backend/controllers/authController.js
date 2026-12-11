@@ -6,30 +6,42 @@ const EmailVerification = require('../models/emailVerificationModel');
 const PasswordReset = require('../models/passwordResetModel');
 const { createPassword, createSession, hashToken, verifyPassword } = require('../utils/auth');
 const { isGmailAddress, normalizeAccountEmail } = require('../utils/email');
+const { hasGmailApiSettings, isGmailApiConfigured, sendGmailApiEmail } = require('../utils/gmailApi');
 
 const maxProfileImageBytes = 1024 * 1024;
 const profileImagePattern = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 const otpLifetimeMs = 10 * 60 * 1000;
 const otpResendDelayMs = 60 * 1000;
 const hashOtp = (email, code) =>
-  crypto.createHmac('sha256', process.env.SMTP_APP_PASSWORD)
+  crypto.createHmac('sha256', process.env.OTP_HASH_SECRET || process.env.SMTP_APP_PASSWORD || process.env.GMAIL_OAUTH_REFRESH_TOKEN)
     .update(`${email}:${code}`)
     .digest('hex');
 const isSmtpConfigured = () => Boolean(process.env.SMTP_USER && process.env.SMTP_APP_PASSWORD);
+const isEmailConfigured = () =>
+  hasGmailApiSettings() ? isGmailApiConfigured() : isSmtpConfigured();
 
 const sendOtpEmail = async (email, code, subject, purpose) => {
+  const text = `Your PHONE KH ${purpose} code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`;
+  if (hasGmailApiSettings()) {
+    await sendGmailApiEmail({ email, subject, text });
+    return;
+  }
+
   const port = Number(process.env.SMTP_PORT || 465);
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST || 'smtp.gmail.com',
     port,
     secure: port === 465,
+    connectionTimeout: 15_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_APP_PASSWORD },
   });
   await transporter.sendMail({
     from: process.env.SMTP_FROM || process.env.SMTP_USER,
     to: email,
     subject,
-    text: `Your PHONE KH ${purpose} code is ${code}. It expires in 10 minutes. If you did not request this, you can ignore this email.`,
+    text,
   });
 };
 
@@ -120,7 +132,7 @@ const sendEmailOtp = async (req, res) => {
   if (!isGmailAddress(email)) {
     return res.status(400).json({ message: 'Enter a valid Gmail address.' });
   }
-  if (!isSmtpConfigured()) {
+  if (!isEmailConfigured()) {
     return res.status(503).json({ message: 'Email verification is not configured. Please contact the store administrator.' });
   }
   const normalizedEmail = email.trim().toLowerCase();
@@ -214,7 +226,7 @@ const requestPasswordReset = async (req, res) => {
   if (!isGmailAddress(email)) {
     return res.status(400).json({ message: 'Enter a valid Gmail address.' });
   }
-  if (!isSmtpConfigured()) {
+  if (!isEmailConfigured()) {
     return res.status(503).json({ message: 'Email verification is not configured. Please contact the store administrator.' });
   }
   const normalizedEmail = email.trim().toLowerCase();
