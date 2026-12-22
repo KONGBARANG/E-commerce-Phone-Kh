@@ -19,13 +19,20 @@ dotenv.config();
 const app = express();
 if (process.env.RENDER === 'true') app.set('trust proxy', 1);
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
-  .split(',')
-  .map((origin) => origin.trim());
+const localOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+const getAllowedOrigins = (env = process.env) => {
+  const isProduction = env.NODE_ENV === 'production' || env.RENDER === 'true';
+  const configuredOrigins = (env.CLIENT_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin && (!isProduction || !localOrigins.includes(origin)));
+  return new Set([...(!isProduction ? localOrigins : []), ...configuredOrigins]);
+};
+const allowedOrigins = getAllowedOrigins();
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.has(origin)) return callback(null, true);
     return callback(new Error('This origin is not allowed by CORS.'));
   },
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Cart-Token'],
@@ -79,4 +86,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { app, initializeDatabase };
+module.exports = { app, getAllowedOrigins, initializeDatabase };

@@ -16,6 +16,11 @@ const isValidImage = (image) => {
   return Boolean(match && Buffer.from(match[2], 'base64').length <= maxReceiptBytes);
 };
 
+const calculateShipping = (subtotal, discount) => {
+  const discountedSubtotal = subtotal - discount;
+  return discountedSubtotal >= 1 && discountedSubtotal < 300 ? 2 : 0;
+};
+
 const releaseOrderResources = async (order) => {
   await Promise.all([
     ...order.items.map((item) => Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })),
@@ -117,7 +122,7 @@ const createOrder = async (req, res) => {
       : Math.round(subtotal * coupon.discountPercent) / 100;
     if (coupon.maxUses != null) couponToConsume = coupon;
   }
-  const shipping = req.user?.role !== 'admin' && process.env.NODE_ENV === 'production' && subtotal - discount < 300 ? 3 : 0;
+  const shipping = calculateShipping(subtotal, discount);
   const orderNumber = `PK-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
   const paymentExpiresAt = payment === 'KHQR' ? new Date(Date.now() + bakongPaymentLifetimeMs) : null;
   const paymentQr = payment === 'KHQR'
@@ -434,6 +439,7 @@ const getAdminSummary = async (_req, res) => {
 
 module.exports = {
   cancelMyOrder,
+  calculateShipping,
   checkOrderPayment,
   expirePendingBakongOrders,
   markOrderRefundSent,

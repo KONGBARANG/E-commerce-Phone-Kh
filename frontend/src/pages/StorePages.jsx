@@ -10,8 +10,8 @@ import { useLanguage } from '../context/useLanguage';
 import { QRCodeSVG } from 'qrcode.react';
 
 const money = (amount) => `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const getShippingFee = (subtotal, isAdmin) =>
-  !isAdmin && import.meta.env.PROD && subtotal > 0 && subtotal < 300 ? 3 : 0;
+const getShippingFee = (subtotal) =>
+  subtotal >= 1 && subtotal < 300 ? 2 : 0;
 
 function PageIntro({ eyebrow, title, description }) {
   return <header className="page-intro"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1>{description && <p>{description}</p>}</header>;
@@ -240,7 +240,7 @@ export function CartPage() {
   const activeCouponCode = couponEdited ? coupon : user?.welcomeCouponCode || coupon;
   const applicableDiscount = cartTotal >= discountMinimumSubtotal ? discount : 0;
   const couponBelowMinimum = Boolean(discountCode) && cartTotal < discountMinimumSubtotal;
-  const shipping = getShippingFee(cartTotal - applicableDiscount, user?.role === 'admin');
+  const shipping = getShippingFee(cartTotal - applicableDiscount);
   const applyCoupon = async () => {
     try {
       const validCoupon = await validateCoupon(activeCouponCode, cartTotal, Boolean(user));
@@ -296,7 +296,7 @@ export function CheckoutPage() {
   const discount = coupon
     ? coupon.discountAmount || Math.round(cartTotal * coupon.discountPercent) / 100
     : 0;
-  const shipping = getShippingFee(cartTotal - discount, user?.role === 'admin');
+  const shipping = getShippingFee(cartTotal - discount);
   const submit = async (event) => {
     event.preventDefault();
     if (!cart.length) { setError('សូមបន្ថែមផលិតផលក្នុងកន្ត្រកជាមុន។'); return; }
