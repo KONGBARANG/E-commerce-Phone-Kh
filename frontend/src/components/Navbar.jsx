@@ -99,7 +99,7 @@ function Navbar() {
               {searchFocused && !query && visibleSearchHistory.length > 0 && <div className="search-history-list">
                 <small>ប្រវត្តិស្វែងរក</small>
                 {visibleSearchHistory.map((item) => <div className="search-history-item" key={item._id}>
-                  <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={(event) => runSearch(event, item.query)}>⌕ {item.query}</button>
+                  <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => setQuery(item.query)}>⌕ {item.query}</button>
                   <button type="button" aria-label={`លុប ${item.query}`} onMouseDown={(event) => event.preventDefault()} onClick={(event) => removeHistory(event, item._id)}>×</button>
                 </div>)}
               </div>}
