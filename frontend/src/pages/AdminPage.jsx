@@ -11,7 +11,11 @@ const defaultProductImage = 'https://images.unsplash.com/photo-1511707171634-5f8
 const parseList = (value) => String(value || '').split(/[,\n]/).map((item) => item.trim()).filter(Boolean);
 const colorOptions = ['ខ្មៅ', 'ស', 'ប្រាក់', 'ប្រផេះ', 'ខៀវ', 'មាស', 'បៃតង', 'ស្វាយ', 'ក្រហម', 'ផ្កាឈូក'];
 const customStorageOption = '__custom__';
-const storageOptions = ['18W', '20W', '25W', '30W', '45W', '65W', '100W', '64GB', '128GB', '256GB', '512GB', '1TB', '2TB', 'USB-C', 'USB-A', 'Lightning', 'Bluetooth', '46mm', '20000mAh'];
+const storageOptionsByCategory = {
+  Smartphone: ['64GB', '128GB', '256GB', '512GB', '1TB', '2TB'],
+  Chargers: ['18W', '20W', '25W', '30W', '45W', '65W', '100W'],
+  Accessories: ['USB-C', 'USB-A', 'Lightning', 'Bluetooth', '46mm', '20000mAh'],
+};
 const ramOptions = ['3GB', '4GB', '6GB', '8GB', '12GB', '16GB', '24GB'];
 const formatMoney = (amount) => `$${Number(amount || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const formatDate = (date) => {
@@ -64,12 +68,15 @@ function AdminPage() {
     : 'Smartphone';
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [formProductCategory, setFormProductCategory] = useState(productCategory);
   const [storageSelection, setStorageSelection] = useState('');
   const [customStorage, setCustomStorage] = useState('');
   const [selectedColors, setSelectedColors] = useState([]);
   const [imagePreview, setImagePreview] = useState(defaultProductImage);
   const [galleryPreview, setGalleryPreview] = useState([]);
   const [imageBackgroundPreview, setImageBackgroundPreview] = useState('light');
+  const [productFieldErrors, setProductFieldErrors] = useState({});
+  const [savingProduct, setSavingProduct] = useState(false);
   const [notice, setNotice] = useState('');
   const [orderNotice, setOrderNotice] = useState('');
   const [newOrdersCount, setNewOrdersCount] = useState(0);
@@ -181,25 +188,40 @@ function AdminPage() {
   const createProduct = async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const image = String(form.get('image')).trim() || defaultProductImage;
+    const imageValue = String(form.get('image') || '').trim();
+    const image = imageValue || defaultProductImage;
     const images = [...new Set(parseList(form.get('images')).filter((url) => url !== image))];
     const colors = [...new Set(form.getAll('colors').map(String))];
-    if (images.length > 3) {
-      setError('អាចបន្ថែមរូបភាពបន្ថែមបានអតិបរមា 3 រូប (សរុប 4 រូប)។');
-      return;
-    }
-    if (colors.length > 3) {
-      setError('អាចជ្រើសរើសពណ៌បានអតិបរមា 3 ពណ៌។');
-      return;
-    }
+    const priceValue = Number(form.get('price'));
+    const oldPriceValue = form.get('oldPrice');
+    const stockText = String(form.get('stock') || '');
+    const stockValue = Number(stockText);
+    const nextFieldErrors = {};
+    if (!String(form.get('name') || '').trim()) nextFieldErrors.name = 'សូមបញ្ចូលឈ្មោះផលិតផល។';
+    if (!String(form.get('brand') || '').trim()) nextFieldErrors.brand = 'សូមបញ្ចូលម៉ាកផលិតផល។';
+    if (!Number.isFinite(priceValue) || priceValue <= 0) nextFieldErrors.price = 'តម្លៃត្រូវតែធំជាង 0។';
+    if (oldPriceValue && (!Number.isFinite(Number(oldPriceValue)) || Number(oldPriceValue) <= 0)) nextFieldErrors.oldPrice = 'តម្លៃដើមត្រូវតែធំជាង 0។';
+    if (!stockText.trim() || !Number.isInteger(stockValue) || stockValue < 0) nextFieldErrors.stock = 'ស្តុកត្រូវតែជាចំនួនគត់ ចាប់ពី 0 ឡើងទៅ។';
+    if (storageSelection === customStorageOption && !customStorage.trim()) nextFieldErrors.customStorage = 'សូមបញ្ចូលលក្ខណៈផលិតផល។';
+    if (images.length > 3) nextFieldErrors.images = 'អាចបន្ថែមរូបភាពបានអតិបរមា 3 រូបបន្ថែម (សរុប 4 រូប)។';
+    if (colors.length > 3) nextFieldErrors.colors = 'អាចជ្រើសរើសពណ៌បានអតិបរមា 3 ពណ៌។';
+    if (imageValue && (() => {
+      try {
+        return !['http:', 'https:'].includes(new URL(imageValue).protocol);
+      } catch {
+        return true;
+      }
+    })()) nextFieldErrors.image = 'តំណរូបភាពត្រូវតែជា URL ដែលចាប់ផ្ដើមដោយ http:// ឬ https://។';
     if (images.some((url) => {
       try {
         return !['http:', 'https:'].includes(new URL(url).protocol);
       } catch {
         return true;
       }
-    })) {
-      setError('តំណរូបភាពបន្ថែមត្រូវតែជា URL ដែលចាប់ផ្ដើមដោយ http:// ឬ https://។');
+    })) nextFieldErrors.images = 'តំណរូបភាពបន្ថែមត្រូវតែជា URL ដែលចាប់ផ្ដើមដោយ http:// ឬ https://។';
+    setProductFieldErrors(nextFieldErrors);
+    if (Object.keys(nextFieldErrors).length) {
+      setError('');
       return;
     }
     setError('');
@@ -222,15 +244,19 @@ function AdminPage() {
       rating: 5,
     };
     try {
+      setSavingProduct(true);
       if (editingProduct) await setProduct({ ...product, _id: editingProduct._id });
       else await saveProduct(product);
       await Promise.all([refreshProducts(), refreshAdmin()]);
       setShowForm(false);
       setEditingProduct(null);
       setSelectedColors([]);
+      setProductFieldErrors({});
       setNotice(editingProduct ? 'ផលិតផលត្រូវបានធ្វើបច្ចុប្បន្នភាពក្នុង Database។' : 'ផលិតផលថ្មីត្រូវបានរក្សាទុកក្នុង Database។');
     } catch (requestError) {
       setError(requestError.message);
+    } finally {
+      setSavingProduct(false);
     }
   };
 
@@ -334,24 +360,29 @@ function AdminPage() {
     if (showForm) {
       setShowForm(false);
       setEditingProduct(null);
+      setProductFieldErrors({});
       setStorageSelection('');
       setCustomStorage('');
       setSelectedColors([]);
       return;
     }
     setEditingProduct(null);
+    setFormProductCategory(productCategory);
     setStorageSelection('');
     setCustomStorage('');
     setSelectedColors([]);
     setImagePreview(defaultProductImage);
     setGalleryPreview([]);
     setImageBackgroundPreview('light');
+    setProductFieldErrors({});
+    setError('');
     setShowForm(true);
   };
 
   const editProduct = (product) => {
     setEditingProduct(product);
-    if (storageOptions.includes(product.storage)) {
+    setFormProductCategory(product.category || productCategory);
+    if (storageOptionsByCategory[product.category]?.includes(product.storage)) {
       setStorageSelection(product.storage);
       setCustomStorage('');
     } else if (product.storage) {
@@ -365,7 +396,40 @@ function AdminPage() {
     setImagePreview(product.image || defaultProductImage);
     setGalleryPreview(product.images || []);
     setImageBackgroundPreview(product.imageBackground || 'light');
+    setProductFieldErrors({});
+    setError('');
     setShowForm(true);
+  };
+
+  const resetProductForm = (form) => {
+    form.reset();
+    setFormProductCategory(editingProduct?.category || productCategory);
+    if (storageOptionsByCategory[editingProduct?.category]?.includes(editingProduct?.storage)) {
+      setStorageSelection(editingProduct.storage);
+      setCustomStorage('');
+    } else if (editingProduct?.storage) {
+      setStorageSelection(customStorageOption);
+      setCustomStorage(editingProduct.storage);
+    } else {
+      setStorageSelection('');
+      setCustomStorage('');
+    }
+    setSelectedColors(editingProduct?.colors || []);
+    setImagePreview(editingProduct?.image || defaultProductImage);
+    setGalleryPreview(editingProduct?.images || []);
+    setImageBackgroundPreview(editingProduct?.imageBackground || 'light');
+    setProductFieldErrors({});
+    setError('');
+  };
+
+  const clearProductFieldError = (event) => {
+    const { name } = event.target;
+    if (!name || !productFieldErrors[name]) return;
+    setProductFieldErrors((current) => {
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
   };
 
   const renderProducts = () => <section className="admin-panel">
@@ -376,73 +440,114 @@ function AdminPage() {
           setShowForm(false);
           setEditingProduct(null);
           setSelectedColors([]);
+          setFormProductCategory(value);
           setProductParams({ category: value });
         }} key={value}>{label}<span>{products.filter((product) => product.category === value).length}</span></button>
       ))}
     </nav>
     {notice && <div className="success-box">{notice}</div>}
-    {showForm && <form key={editingProduct?._id || 'new-product'} className="admin-product-form" onSubmit={createProduct}>
-      <label>ឈ្មោះផលិតផល<input name="name" required defaultValue={editingProduct?.name || ''} /></label>
-      <label>ម៉ាក<input name="brand" required defaultValue={editingProduct?.brand || ''} /></label>
-      <label>លេខសម្គាល់ SKU<input name="sku" defaultValue={editingProduct?.sku || ''} placeholder="ឧ. APP-IP16-256-BLK" /><small>ប្រើលេខខុសគ្នាសម្រាប់កំណែផលិតផលនីមួយៗ។</small></label>
-      <label>ប្រភេទ<select name="category" defaultValue={editingProduct?.category || productCategory}><option value="Smartphone">ស្មាតហ្វូន</option><option value="Accessories">គ្រឿងបន្លាស់</option><option value="Chargers">ឆ្នាំងសាក</option></select></label>
-      <label>តម្លៃ ($)<input name="price" type="number" min="0.05" step="0.01" required defaultValue={editingProduct?.price || ''} /></label>
-      <label>តម្លៃដើម ($)<input name="oldPrice" type="number" min="0.05" step="0.01" defaultValue={editingProduct?.oldPrice || ''} /></label>
-      <label>ស្តុក<input name="stock" type="number" min="0" defaultValue={editingProduct?.stock ?? 1} required /></label>
-      <fieldset className="admin-color-picker span-two">
-        <legend>ពណ៌ដែលមាន <span>{selectedColors.length}/3</span></legend>
-        <div>{[...new Set([...colorOptions, ...(editingProduct?.colors || [])])].map((color) => (
-          <label className="admin-color-option" key={color}>
-            <input
-              type="checkbox"
-              name="colors"
-              value={color}
-              checked={selectedColors.includes(color)}
-              onChange={(event) => {
-                const { checked } = event.target;
-                if (checked && selectedColors.length >= 3) {
-                  setError('អាចជ្រើសរើសពណ៌បានអតិបរមា 3 ពណ៌។');
-                  return;
-                }
-                setError('');
-                setSelectedColors((current) => checked
-                  ? [...current, color]
-                  : current.filter((selected) => selected !== color));
-              }}
-            />
-            <span>{color}</span>
-          </label>
-        ))}</div>
-        <small>ចុចជ្រើសរើសបានរហូតដល់ 3 ពណ៌។</small>
-      </fieldset>
-      <label className="span-two">រូបភាពចម្បង (URL)<input name="image" type="url" defaultValue={editingProduct?.image || defaultProductImage} onChange={(event) => setImagePreview(event.target.value || defaultProductImage)} /><small>ប្រើ URL រូបដើមដែលបង្ហាញផលិតផលពេញ និងច្បាស់។ រូប Thumbnail ពី Google អាចកាត់ផ្នែកផលិតផលរួចហើយ។</small></label>
-      <label className="span-two">រូបភាពបន្ថែម (URL មួយក្នុងមួយបន្ទាត់)
-        <textarea name="images" rows="3" maxLength="3000" defaultValue={editingProduct?.images?.join('\n') || ''} placeholder={'https://example.com/phone-front.jpg\nhttps://example.com/phone-back.jpg'} onChange={(event) => setGalleryPreview(parseList(event.target.value).slice(0, 3))} />
-        <small>បន្ថែមបាន 3 រូបទៀត — សរុបអតិបរមា 4 រូប។</small>
-      </label>
-      <label>ផ្ទៃខាងក្រោយ<select name="imageBackground" value={imageBackgroundPreview} onChange={(event) => setImageBackgroundPreview(event.target.value)}><option value="light">ភ្លឺ</option><option value="dark">ងងឹត</option></select></label>
-      <div className="admin-image-preview span-two">
-        <div className="admin-image-preview-gallery">
-          {[imagePreview || defaultProductImage, ...galleryPreview].slice(0, 4).map((image, index) => <div className="admin-image-preview-frame" data-image-background={imageBackgroundPreview} key={`${image}-${index}`}><img src={image} alt={`រូបភាពផលិតផល ${index + 1}`} /></div>)}
+    {showForm && <form key={editingProduct?._id || 'new-product'} className="admin-product-form" onSubmit={createProduct} noValidate>
+      <section className="admin-product-section">
+        <h3>ព័ត៌មានទូទៅ</h3>
+        <div className="admin-product-fields">
+          <label className="admin-required"><span>ឈ្មោះផលិតផល</span><input name="name" required aria-required="true" aria-invalid={Boolean(productFieldErrors.name)} defaultValue={editingProduct?.name || ''} onChange={clearProductFieldError} />{productFieldErrors.name && <small className="admin-field-error" role="alert">{productFieldErrors.name}</small>}</label>
+          <label className="admin-required"><span>ម៉ាក</span><input name="brand" required aria-required="true" aria-invalid={Boolean(productFieldErrors.brand)} defaultValue={editingProduct?.brand || ''} onChange={clearProductFieldError} />{productFieldErrors.brand && <small className="admin-field-error" role="alert">{productFieldErrors.brand}</small>}</label>
+          <label className="admin-required"><span>ប្រភេទ</span><select name="category" value={formProductCategory} required aria-required="true" onChange={(event) => {
+            setFormProductCategory(event.target.value);
+            setStorageSelection('');
+            setCustomStorage('');
+            setProductFieldErrors((current) => {
+              const next = { ...current };
+              delete next.customStorage;
+              return next;
+            });
+            clearProductFieldError(event);
+          }}><option value="Smartphone">ស្មាតហ្វូន</option><option value="Accessories">គ្រឿងបន្លាស់</option><option value="Chargers">ឆ្នាំងសាក</option></select></label>
+          <label>លេខសម្គាល់ SKU<input name="sku" defaultValue={editingProduct?.sku || ''} placeholder="ឧ. APP-IP16-256-BLK" onChange={clearProductFieldError} /><small>ប្រើលេខខុសគ្នាសម្រាប់កំណែផលិតផលនីមួយៗ។</small></label>
         </div>
-        <div><b>មើលរូបភាពជាមុន</b><small>អតិថិជនអាចចុចលើរូបតូចៗ ដើម្បីមើលរូបនីមួយៗ។</small></div>
+      </section>
+      <section className="admin-product-section">
+        <h3>តម្លៃ និងស្តុក</h3>
+        <div className="admin-product-fields">
+          <label className="admin-required"><span>តម្លៃ ($)</span><input name="price" type="number" min="0" step="0.01" required aria-required="true" aria-invalid={Boolean(productFieldErrors.price)} defaultValue={editingProduct?.price ?? ''} onChange={clearProductFieldError} />{productFieldErrors.price && <small className="admin-field-error" role="alert">{productFieldErrors.price}</small>}</label>
+          <label><span>តម្លៃដើម ($)</span><input name="oldPrice" type="number" min="0" step="0.01" aria-invalid={Boolean(productFieldErrors.oldPrice)} defaultValue={editingProduct?.oldPrice ?? ''} onChange={clearProductFieldError} />{productFieldErrors.oldPrice && <small className="admin-field-error" role="alert">{productFieldErrors.oldPrice}</small>}</label>
+          <label className="admin-required"><span>ស្តុក</span><input name="stock" type="number" min="0" step="1" required aria-required="true" aria-invalid={Boolean(productFieldErrors.stock)} defaultValue={editingProduct?.stock ?? 1} onChange={clearProductFieldError} />{productFieldErrors.stock && <small className="admin-field-error" role="alert">{productFieldErrors.stock}</small>}</label>
+        </div>
+      </section>
+      <section className="admin-product-section">
+        <h3>លក្ខណៈផលិតផល</h3>
+        <div className="admin-product-fields">
+          {formProductCategory === 'Smartphone' ? <label>RAM
+            <select name="ram" defaultValue={editingProduct?.ram || ''} onChange={clearProductFieldError}>
+              <option value="">ជ្រើសរើស RAM</option>
+              {[...new Set([...ramOptions, ...(editingProduct?.ram ? [editingProduct.ram] : [])])].map((option) => <option key={option}>{option}</option>)}
+            </select>
+          </label> : <input type="hidden" name="ram" defaultValue="" />}
+          <label className={formProductCategory === 'Smartphone' ? '' : 'admin-field-wide'}>
+            {formProductCategory === 'Smartphone' ? 'ទំហំផ្ទុក' : formProductCategory === 'Chargers' ? 'កម្លាំងសាក' : 'លក្ខណៈ'}
+            <select name="storage" value={storageSelection} onChange={(event) => { setStorageSelection(event.target.value); clearProductFieldError(event); }}>
+              <option value="">{formProductCategory === 'Smartphone' ? 'ជ្រើសរើសទំហំផ្ទុក' : formProductCategory === 'Chargers' ? 'ជ្រើសរើសកម្លាំងសាក' : 'ជ្រើសរើសលក្ខណៈ'}</option>
+              {storageOptionsByCategory[formProductCategory].map((option) => <option key={option}>{option}</option>)}
+              <option value={customStorageOption}>បញ្ចូលតម្លៃផ្សេងដោយដៃ...</option>
+            </select>
+          </label>
+          {storageSelection === customStorageOption && <label className={formProductCategory === 'Smartphone' ? '' : 'admin-field-wide'}>{formProductCategory === 'Chargers' ? 'បញ្ចូលកម្លាំងសាកដោយដៃ' : 'បញ្ចូលលក្ខណៈដោយដៃ'}<input name="customStorage" value={customStorage} onChange={(event) => { setCustomStorage(event.target.value); clearProductFieldError(event); }} maxLength="40" placeholder={formProductCategory === 'Chargers' ? 'ឧ. 33W ឬ 120W' : formProductCategory === 'Smartphone' ? 'ឧ. 256GB ឬ 1TB' : 'ឧ. USB-C ឬ Bluetooth'} required aria-invalid={Boolean(productFieldErrors.customStorage)} />{productFieldErrors.customStorage && <small className="admin-field-error" role="alert">{productFieldErrors.customStorage}</small>}</label>}
+          <fieldset className="admin-color-picker admin-field-wide" aria-invalid={Boolean(productFieldErrors.colors)}>
+            <legend>ពណ៌ដែលមាន <span>{selectedColors.length}/3</span></legend>
+            <div>{[...new Set([...colorOptions, ...(editingProduct?.colors || [])])].map((color) => (
+              <label className="admin-color-option" key={color}>
+                <input
+                  type="checkbox"
+                  name="colors"
+                  value={color}
+                  checked={selectedColors.includes(color)}
+                  onChange={(event) => {
+                    const { checked } = event.target;
+                    if (checked && selectedColors.length >= 3) {
+                      setProductFieldErrors((current) => ({ ...current, colors: 'អាចជ្រើសរើសពណ៌បានអតិបរមា 3 ពណ៌។' }));
+                      return;
+                    }
+                    setProductFieldErrors((current) => {
+                      const next = { ...current };
+                      delete next.colors;
+                      return next;
+                    });
+                    setSelectedColors((current) => checked
+                      ? [...current, color]
+                      : current.filter((selected) => selected !== color));
+                  }}
+                />
+                <span>{color}</span>
+              </label>
+            ))}</div>
+            <small>ចុចជ្រើសរើសបានរហូតដល់ 3 ពណ៌។</small>
+            {productFieldErrors.colors && <small className="admin-field-error" role="alert">{productFieldErrors.colors}</small>}
+          </fieldset>
+          <label className="admin-field-wide">ការពិពណ៌នា<textarea name="description" rows="4" defaultValue={editingProduct?.description || ''} onChange={clearProductFieldError} /></label>
+        </div>
+      </section>
+      <section className="admin-product-section">
+        <h3>រូបភាព</h3>
+        <div className="admin-product-fields">
+          <label className="admin-field-wide">រូបភាពចម្បង (URL)<input name="image" type="url" aria-invalid={Boolean(productFieldErrors.image)} defaultValue={editingProduct?.image || ''} placeholder="https://example.com/phone.jpg" onChange={(event) => { setImagePreview(event.target.value || defaultProductImage); clearProductFieldError(event); }} /><small>ប្រើ URL រូបដើមដែលបង្ហាញផលិតផលពេញ និងច្បាស់។ រូប Thumbnail ពី Google អាចកាត់ផ្នែកផលិតផលរួចហើយ។</small>{productFieldErrors.image && <small className="admin-field-error" role="alert">{productFieldErrors.image}</small>}</label>
+          <label className="admin-field-wide">រូបភាពបន្ថែម (URL មួយក្នុងមួយបន្ទាត់)
+            <textarea name="images" rows="3" maxLength="3000" aria-invalid={Boolean(productFieldErrors.images)} defaultValue={editingProduct?.images?.join('\n') || ''} placeholder={'https://example.com/phone-front.jpg\nhttps://example.com/phone-back.jpg'} onChange={(event) => { setGalleryPreview(parseList(event.target.value).slice(0, 3)); clearProductFieldError(event); }} />
+            <small>បន្ថែមបាន 3 រូបទៀត — សរុបអតិបរមា 4 រូប។</small>
+            {productFieldErrors.images && <small className="admin-field-error" role="alert">{productFieldErrors.images}</small>}
+          </label>
+          <div className="admin-image-preview admin-field-wide">
+            <div className="admin-image-preview-gallery">
+              {[imagePreview || defaultProductImage, ...galleryPreview].slice(0, 4).map((image, index) => <div className="admin-image-preview-frame" data-image-background={imageBackgroundPreview} key={`${image}-${index}`}><img src={image} alt={`រូបភាពផលិតផល ${index + 1}`} /></div>)}
+            </div>
+            <div><b>មើលរូបភាពជាមុន</b><small>អតិថិជនអាចចុចលើរូបតូចៗ ដើម្បីមើលរូបនីមួយៗ។</small></div>
+          </div>
+          <label>ផ្ទៃខាងក្រោយ<select name="imageBackground" value={imageBackgroundPreview} onChange={(event) => setImageBackgroundPreview(event.target.value)}><option value="light">ភ្លឺ</option><option value="dark">ងងឹត</option></select></label>
+        </div>
+      </section>
+      <div className="admin-product-actions">
+        <button className="button-primary" type="submit" disabled={savingProduct}>{savingProduct ? 'កំពុងរក្សាទុក...' : editingProduct ? 'រក្សាទុកការកែប្រែ' : 'រក្សាទុកផលិតផល'}</button>
+        <button className="button-outline" type="button" disabled={savingProduct} onClick={(event) => resetProductForm(event.currentTarget.form)}>សម្អាត</button>
       </div>
-      <label>ទំហំ / លក្ខណៈ / កម្លាំងសាក
-        <select name="storage" value={storageSelection} onChange={(event) => setStorageSelection(event.target.value)}>
-          <option value="">ជ្រើសរើសលក្ខណៈ</option>
-          {storageOptions.map((option) => <option key={option}>{option}</option>)}
-          <option value={customStorageOption}>បញ្ចូលតម្លៃផ្សេងដោយដៃ...</option>
-        </select>
-      </label>
-      {storageSelection === customStorageOption && <label>បញ្ចូលកម្លាំងសាក / លក្ខណៈដោយដៃ<input name="customStorage" value={customStorage} onChange={(event) => setCustomStorage(event.target.value)} maxLength="40" placeholder="ឧ. 33W ឬ 120W" required /></label>}
-      <label>RAM
-        <select name="ram" defaultValue={editingProduct?.ram || ''}>
-          <option value="">ជ្រើសរើស RAM</option>
-          {[...new Set([...ramOptions, ...(editingProduct?.ram ? [editingProduct.ram] : [])])].map((option) => <option key={option}>{option}</option>)}
-        </select>
-      </label>
-      <label className="span-two">ការពិពណ៌នា<input name="description" defaultValue={editingProduct?.description || ''} /></label>
-      <button className="button-primary" type="submit">{editingProduct ? 'រក្សាទុកការកែប្រែ' : 'រក្សាទុកផលិតផល'}</button>
     </form>}
     <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ផលិតផល</th><th>លេខ SKU / លក្ខណៈ</th><th>ប្រភេទ</th><th>តម្លៃ</th><th>ស្តុក</th><th>សកម្មភាព</th></tr></thead><tbody>{products.filter((product) => product.category === productCategory).map((product) => <tr key={product._id}><td><div className="admin-product-name"><img src={product.image} alt="" /><span><b>{product.name}</b><small>{product.brand}</small></span></div></td><td>{product.sku && <small>SKU: {product.sku}</small>}<small>{[product.storage, product.ram && `RAM ${product.ram}`].filter(Boolean).join(' · ') || '—'}</small></td><td>{product.category === 'Smartphone' ? 'ស្មាតហ្វូន' : product.category === 'Chargers' ? 'ឆ្នាំងសាក' : 'គ្រឿងបន្លាស់'}</td><td>${product.price}</td><td><span className={product.stock < 5 ? 'stock-low' : 'stock-ok'}>{product.stock} គ្រឿង</span></td><td><button className="table-action" onClick={() => editProduct(product)}>កែ</button> <button className="table-action" aria-label={`លុប ${product.name}`} onClick={() => removeProductFromStore(product._id)}>លុប</button></td></tr>)}</tbody></table>{products.filter((product) => product.category === productCategory).length === 0 && <div className="admin-empty">មិនទាន់មានផលិតផលក្នុងប្រភេទនេះទេ។ ចុច “បន្ថែម” ដើម្បីបញ្ចូលផលិតផលថ្មី។</div>}</div>
   </section>;

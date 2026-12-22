@@ -70,26 +70,8 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
   const { products, addToCart, loading } = useShop();
   const [params, setParams] = useSearchParams();
   const keyword = params.get('q') || '';
-  const brand = params.get('brand') || 'all';
   const category = params.get('category') || categoryDefault || 'all';
   const sort = params.get('sort') || 'featured';
-  const minPrice = params.get('minPrice') || '';
-  const maxPrice = params.get('maxPrice') || '';
-  const storage = params.get('storage') || 'all';
-  const brands = useMemo(
-    () => [...new Set(products.map((product) => product.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [products]
-  );
-  const categories = useMemo(
-    () => [...new Set(products.map((product) => product.category).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [products]
-  );
-  const storageOptions = useMemo(
-    () => [...new Set(products.map((product) => product.storage).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [products]
-  );
-  const priceRangeInvalid = minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice);
-
   const filtered = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLocaleLowerCase();
     const matches = products.filter((product) => {
@@ -104,18 +86,13 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
         ...(product.colors || []),
       ];
       const queryMatches = !normalizedKeyword || searchableFields.some((field) => String(field || '').toLocaleLowerCase().includes(normalizedKeyword));
-      const brandMatches = brand === 'all' || product.brand === brand;
       const categoryMatches = category === 'all' || product.category === category;
-      const priceMatches = !priceRangeInvalid
-        && (!minPrice || Number(product.price) >= Number(minPrice))
-        && (!maxPrice || Number(product.price) <= Number(maxPrice));
-      const storageMatches = storage === 'all' || String(product.storage || '').toLocaleLowerCase() === storage.toLocaleLowerCase();
-      return queryMatches && brandMatches && categoryMatches && priceMatches && storageMatches;
+      return queryMatches && categoryMatches;
     });
     if (sort === 'price-asc') matches.sort((a, b) => Number(a.price) - Number(b.price));
     if (sort === 'price-desc') matches.sort((a, b) => Number(b.price) - Number(a.price));
     return matches;
-  }, [products, keyword, brand, category, minPrice, maxPrice, storage, sort, priceRangeInvalid]);
+  }, [products, keyword, category, sort]);
 
   const update = (key, value) => {
     const next = new URLSearchParams(params);
@@ -126,14 +103,13 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
   const clearFilters = () => {
     const next = new URLSearchParams();
     if (keyword) next.set('q', keyword);
-    if (category !== categoryDefault || params.has('category')) next.set('category', category);
     setParams(next);
   };
   const categoryTitle = category === 'Smartphone' ? 'ទូរស័ព្ទ' : category === 'Chargers' ? 'ឆ្នាំងសាក' : category === 'Accessories' ? 'គ្រឿងបន្លាស់' : 'ផលិតផលទាំងអស់';
 
   return (
     <TranslateTree><main className="content-wrap listing-page">
-      <PageIntro title={search ? `លទ្ធផលសម្រាប់ “${keyword}”` : categoryTitle} description="" />
+      {!search && <PageIntro title={categoryTitle} description="" />}
       {!search && <nav className="product-category-tabs" aria-label="ប្រភេទផលិតផល">
         <Link className={category === 'Smartphone' ? 'active' : ''} to="/phones">ទូរស័ព្ទ <span>{products.filter((product) => product.category === 'Smartphone').length}</span></Link>
         <Link className={category === 'Chargers' ? 'active' : ''} to="/chargers">ឆ្នាំងសាក <span>{products.filter((product) => product.category === 'Chargers').length}</span></Link>
@@ -141,34 +117,11 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
         <Link className={category === 'all' ? 'active' : ''} to="/products?category=all">ផលិតផលទាំងអស់ <span>{products.length}</span></Link>
       </nav>}
       <div className="listing-layout">
-        <aside className="filter-panel">
-          <div className="filter-title"><h3>តម្រង{category === 'Smartphone' ? 'ទូរស័ព្ទ' : category === 'Chargers' ? 'ឆ្នាំងសាក' : 'ផលិតផល'}</h3><button type="button" onClick={clearFilters}>សម្អាត</button></div>
-          <div className="filter-fields">
-            <label>ម៉ាក
-              <select value={brand} onChange={(event) => update('brand', event.target.value)}>
-                <option value="all">ម៉ាកទាំងអស់</option>{brands.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
-            <label>ប្រភេទ
-              <select value={category} onChange={(event) => update('category', event.target.value)}>
-                <option value="all">ប្រភេទទាំងអស់</option>{categories.map((item) => <option key={item} value={item}>{item === 'Smartphone' ? 'ស្មាតហ្វូន' : item === 'Accessories' ? 'គ្រឿងបន្លាស់' : item === 'Chargers' ? 'ឆ្នាំងសាក' : item}</option>)}
-              </select>
-            </label>
-            <div className="price-filter">
-              <div className="filter-label">តម្លៃ ($)</div>
-              <div className="price-inputs"><input aria-label="តម្លៃទាបបំផុត" type="number" min="0" placeholder="ពី" value={minPrice} onChange={(event) => update('minPrice', event.target.value)} /><span>—</span><input aria-label="តម្លៃខ្ពស់បំផុត" type="number" min="0" placeholder="ដល់" value={maxPrice} onChange={(event) => update('maxPrice', event.target.value)} /></div>
-              {priceRangeInvalid && <small className="filter-error" role="alert">តម្លៃទាបបំផុតត្រូវតិចជាង ឬស្មើតម្លៃខ្ពស់បំផុត។</small>}
-            </div>
-            <label>ទំហំ / លក្ខណៈ
-              <select value={storage} onChange={(event) => update('storage', event.target.value)}><option value="all">ទាំងអស់</option>{storageOptions.map((item) => <option key={item} value={item}>{item}</option>)}</select>
-            </label>
-          </div>
-        </aside>
         <section className="listing-results">
           <div className="listing-toolbar"><span>បង្ហាញ <b>{filtered.length}</b> ផលិតផល</span><label>តម្រៀបតាម
             <select value={sort} onChange={(event) => update('sort', event.target.value)}><option value="featured">ពេញនិយម</option><option value="price-asc">តម្លៃ៖ ទាបទៅខ្ពស់</option><option value="price-desc">តម្លៃ៖ ខ្ពស់ទៅទាប</option></select>
           </label></div>
-          {loading ? <p className="loading-note">កំពុងទាញផលិតផលពី Database...</p> : filtered.length ? <div className="products-grid">{filtered.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="empty-state"><span>⌕</span><h2>{priceRangeInvalid ? 'សូមពិនិត្យចន្លោះតម្លៃ' : 'មិនមានផលិតផលត្រូវនឹងការស្វែងរក'}</h2><p>{priceRangeInvalid ? 'កំណត់តម្លៃទាបបំផុតឱ្យតិចជាង ឬស្មើតម្លៃខ្ពស់បំផុត។' : 'សូមព្យាយាមប្ដូរពាក្យស្វែងរក ឬតម្រងរបស់អ្នក។'}</p><button className="button-primary" type="button" onClick={clearFilters}>សម្អាតតម្រង</button></div>}
+          {loading ? <p className="loading-note">កំពុងទាញផលិតផលពី Database...</p> : filtered.length ? <div className="products-grid">{filtered.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="empty-state"><span>⌕</span><h2>មិនមានផលិតផលត្រូវនឹងការស្វែងរក</h2><p>សូមព្យាយាមប្ដូរពាក្យស្វែងរក ឬម៉ាករបស់អ្នក។</p><button className="button-primary" type="button" onClick={clearFilters}>សម្អាតតម្រង</button></div>}
         </section>
       </div>
     </main></TranslateTree>
@@ -220,7 +173,14 @@ function ProductDetails({ product, addToCart }) {
           <div className="detail-price">{money(product.price)} {product.oldPrice && <del>{money(product.oldPrice)}</del>}</div>
           <p className="detail-description">{product.description || 'ផលិតផលគុណភាពខ្ពស់ មានការធានាពេញលេញ និងរួចរាល់សម្រាប់ដឹកជញ្ជូន។'}</p>
           {product.colors?.length > 0 && <fieldset className="color-options"><legend>ជ្រើសរើសពណ៌ <span>{selectedColor}</span></legend><div>{product.colors.map((color) => <button className={selectedColor === color ? 'selected' : ''} type="button" onClick={() => { setSelectedColor(color); setSelectedImage(0); }} aria-pressed={selectedColor === color} key={color}>{color}</button>)}</div></fieldset>}
-          <div className="spec-grid">{product.category === 'Chargers' ? <div><small>កម្លាំងសាក / លក្ខណៈ</small><b>{product.storage || '—'}</b></div> : <><div><small>អង្គផ្ទុកទិន្នន័យ</small><b>{product.storage || '—'}</b></div><div><small>RAM</small><b>{product.ram || '—'}</b></div></>}<div><small>ស្តុក</small><b>{product.stock > 0 ? `${product.stock} គ្រឿង` : 'ទាក់ទងមកយើង'}</b></div></div>
+          <div className="spec-grid">
+            {product.category === 'Chargers'
+              ? <div><small>កម្លាំងសាក / លក្ខណៈ</small><b>{product.storage || '—'}</b></div>
+              : product.category === 'Accessories'
+                ? <div><small>គ្រឿងបន្លាស់</small><b>{product.storage || '—'}</b></div>
+                : <><div><small>អង្គផ្ទុកទិន្នន័យ</small><b>{product.storage || '—'}</b></div><div><small>RAM</small><b>{product.ram || '—'}</b></div></>}
+            <div><small>ស្តុក</small><b>{product.stock > 0 ? `${product.stock} គ្រឿង` : 'ទាក់ទងមកយើង'}</b></div>
+          </div>
           <div className="detail-buy"><div className="quantity-picker"><button aria-label="បន្ថយចំនួន" disabled={quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}>−</button><span>{quantity}</span><button aria-label="បង្កើនចំនួន" disabled={quantity >= stock} onClick={() => setQuantity(Math.min(stock, quantity + 1))}>＋</button></div><button className="button-primary" disabled={outOfStock} onClick={() => addSelectedToCart()}>{outOfStock ? 'អស់ស្តុក' : 'បន្ថែមទៅកន្ត្រក'}</button></div>
           <button className="button-outline full-button" disabled={outOfStock} onClick={async () => { const updated = await addSelectedToCart(); if (updated) navigate('/checkout'); }}>{outOfStock ? 'អស់ស្តុក' : 'ទិញឥឡូវនេះ'}</button>
         </div>
@@ -231,6 +191,7 @@ function ProductDetails({ product, addToCart }) {
 
 export function CartPage() {
   const { cart, updateQuantity, removeFromCart, cartTotal, loading, user } = useShop();
+  const { language } = useLanguage();
   const [coupon, setCoupon] = useState('');
   const [couponEdited, setCouponEdited] = useState(false);
   const [discount, setDiscount] = useState(0);
@@ -256,15 +217,21 @@ export function CartPage() {
       setCouponMessage(error.message);
     }
   };
+  const confirmRemove = (item) => {
+    const message = language === 'en'
+      ? `Are you sure you want to remove "${item.name}" from your cart?`
+      : `តើអ្នកពិតជាចង់ដក "${item.name}" ចេញពីកន្ត្រកមែនទេ?`;
+    if (window.confirm(message)) removeFromCart(item);
+  };
 
   return (
     <TranslateTree><main className="content-wrap cart-page"><PageIntro title="កន្ត្រកទំនិញ"/>
       {loading ? <p className="loading-note">កំពុងទាញកន្ត្រកពី Database...</p> : cart.length === 0 ? <div className="empty-state"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រករបស់អ្នកនៅទទេ</h2><p>ស្វែងរកផលិតផលដែលអ្នកចូលចិត្ត ហើយបន្ថែមចូលកន្ត្រក។</p><Link className="button-primary" to="/products">ចាប់ផ្ដើមទិញទំនិញ</Link></div> :
         <div className="cart-layout"><section className="cart-table"><div className="cart-table-head"><span>ផលិតផល</span><span>តម្លៃ</span><span>ចំនួន</span><span>សរុប</span></div>
-          {cart.map((item) => <div className="cart-row" key={`${item._id}-${item.selectedColor}`}><div className="cart-product"><Link to={`/products/${item._id}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /></Link><div><Link to={`/products/${item._id}`}><b>{item.name}</b></Link><small>{[item.brand, item.storage, item.selectedColor && `ពណ៌ ${item.selectedColor}`].filter(Boolean).join(' · ') || 'ផលិតផលមានគុណភាព'}</small><button className="remove-link" onClick={() => removeFromCart(item)}>ដកចេញ</button></div></div><span>{money(item.price)}</span><div className="quantity-picker"><button onClick={() => updateQuantity(item, item.quantity - 1)}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item, item.quantity + 1)}>＋</button></div><b>{money(item.price * item.quantity)}</b></div>)}
+          {cart.map((item) => <div className="cart-row" key={`${item._id}-${item.selectedColor}`}><div className="cart-product"><Link to={`/products/${item._id}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /></Link><div><Link to={`/products/${item._id}`}><b>{item.name}</b></Link><small>{[item.brand, item.storage, item.selectedColor && `ពណ៌ ${item.selectedColor}`].filter(Boolean).join(' · ') || 'ផលិតផលមានគុណភាព'}</small><button type="button" className="remove-link" onClick={() => confirmRemove(item)}>ដកចេញ</button></div></div><span>{money(item.price)}</span><div className="quantity-picker"><button onClick={() => updateQuantity(item, item.quantity - 1)}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item, item.quantity + 1)}>＋</button></div><b>{money(item.price * item.quantity)}</b></div>)}
           <Link className="continue-link" to="/products">បន្តការទិញទំនិញ</Link>
         </section>
-        <aside className="order-summary"><h2>សរុបការកុម្ម៉ង់</h2><div className="coupon-box"><label htmlFor="coupon">លេខកូដបញ្ចុះតម្លៃ</label><div><input id="coupon" value={activeCouponCode} onChange={(event) => { setCoupon(event.target.value); setCouponEdited(true); }} placeholder="បញ្ចូលកូដ" /><button type="button" onClick={applyCoupon}>អនុវត្ត</button></div>{user?.welcomeCouponCode && <small>លេខកូដស្វាគមន៍៖ បញ្ចុះ $50 លើសរុបផលិតផលចាប់ពី $500 និងប្រើបាន ២ ដង។</small>}{couponMessage && <small className={discount && !couponBelowMinimum ? 'success-text' : 'error-text'}>{couponBelowMinimum ? `កូដនេះត្រូវការសរុបផលិតផលយ៉ាងតិច ${money(discountMinimumSubtotal)}។` : couponMessage}</small>}</div><div className="summary-line"><span>សរុបរង</span><b>{money(cartTotal)}</b></div>{applicableDiscount > 0 && <div className="summary-line discount-line"><span>បញ្ចុះតម្លៃ{discountCode ? ` (${discountCode})` : ''}</span><b>−{money(applicableDiscount)}</b></div>}<div className="summary-line"><span>ដឹកជញ្ជូន</span><b>{shipping ? money(shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="summary-total"><span>សរុប</span><b>{money(cartTotal - applicableDiscount + shipping)}</b></div><Link className="button-primary full-button" to={`/checkout${discountCode ? `?coupon=${encodeURIComponent(discountCode)}` : ''}`}>បន្តទៅការទូទាត់</Link><p className="secure-note">🔒 ការទូទាត់ប្រកបដោយសុវត្ថិភាព</p></aside></div>}
+        <aside className="order-summary"><h2>សរុបការកុម្ម៉ង់</h2><div className="coupon-box"><label htmlFor="coupon">លេខកូដបញ្ចុះតម្លៃ</label><div><input id="coupon" value={activeCouponCode} onChange={(event) => { setCoupon(event.target.value); setCouponEdited(true); }} placeholder="បញ្ចូលកូដ" /><button type="button" onClick={applyCoupon}>អនុវត្ត</button></div>{user?.welcomeCouponCode && <small>លេខកូដស្វាគមន៍៖ បញ្ចុះ $50 លើសរុបផលិតផលចាប់ពី $500 និងប្រើបាន ២ ដង។</small>}{couponMessage && <small className={discount && !couponBelowMinimum ? 'success-text' : 'error-text'}>{couponBelowMinimum ? `កូដនេះត្រូវការសរុបផលិតផលយ៉ាងតិច ${money(discountMinimumSubtotal)}។` : couponMessage}</small>}</div><div className="summary-line"><span>សរុបរង</span><b>{money(cartTotal)}</b></div>{applicableDiscount > 0 && <div className="summary-line discount-line"><span>បញ្ចុះតម្លៃ{discountCode ? ` (${discountCode})` : ''}</span><b>−{money(applicableDiscount)}</b></div>}<div className="summary-line"><span>ដឹកជញ្ជូន</span><b>{shipping ? money(shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="summary-total"><span>សរុប</span><b>{money(cartTotal - applicableDiscount + shipping)}</b></div><Link className="button-primary full-button" to={`/checkout${discountCode ? `?coupon=${encodeURIComponent(discountCode)}` : ''}`}>បន្តទៅការទូទាត់</Link></aside></div>}
     </main></TranslateTree>
   );
 }
@@ -323,7 +290,7 @@ export function CheckoutPage() {
   if (loading) return <TranslateTree><main className="empty-state checkout-empty"><p className="loading-note">កំពុងទាញព័ត៌មានពី Database...</p></main></TranslateTree>;
   if (!cart.length) return <TranslateTree><main className="empty-state checkout-empty"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រកទំនិញនៅទទេ</h2><Link className="button-primary" to="/products">ស្វែងរកផលិតផល</Link></main></TranslateTree>;
 
-  return <TranslateTree><main className="content-wrap checkout-page"><PageIntro eyebrow="បញ្ជាក់ព័ត៌មាន" title="ទូទាត់ និងបញ្ជាទិញ" description="បំពេញព័ត៌មានដឹកជញ្ជូន និងជ្រើសរើសវិធីទូទាត់ដែលអ្នកពេញចិត្ត។" />
+  return <TranslateTree><main className="content-wrap checkout-page"><PageIntro title="ទូទាត់ និងបញ្ជាទិញ" description="បំពេញព័ត៌មានដឹកជញ្ជូន និងជ្រើសរើសវិធីទូទាត់ដែលអ្នកពេញចិត្ត។" />
     <form className="checkout-layout" onSubmit={submit}><div className="checkout-form">
       {error && <div className="form-error">{error}</div>}
       <section className="form-section"><div className="form-section-heading"><span>01</span><div><h2>ព័ត៌មានដឹកជញ្ជូន</h2><p>សូមបញ្ចូលព័ត៌មានរបស់អ្នកឱ្យបានត្រឹមត្រូវ</p></div></div>
@@ -333,7 +300,7 @@ export function CheckoutPage() {
         <div className="payment-options">{[['KHQR', '▦', 'Bakong KHQR', 'ស្កេន QR តាមកម្មវិធីធនាគារដែលគាំទ្រ KHQR'], ['COD', '៛', 'បង់ប្រាក់ពេលទទួល', 'ទូទាត់ជាសាច់ប្រាក់ជាមួយអ្នកដឹកជញ្ជូន']].map(([value, icon, title, desc]) => <label className={`payment-option ${payment === value ? 'selected' : ''}`} key={value}><input type="radio" name="payment" value={value} checked={payment === value} onChange={() => { setPayment(value); setError(''); }} /><span className="payment-icon">{icon}</span><span><b>{title}</b><small>{desc}</small></span><i>{payment === value ? '●' : '○'}</i></label>)}</div>
         {payment === 'KHQR' && <p className="secure-note">QR Bakong នឹងបង្ហាញនៅទំព័របន្ទាប់ ក្រោយចុច «បញ្ជាក់ការកុម្ម៉ង់»។ ការទូទាត់នឹងត្រូវបានផ្ទៀងផ្ទាត់ដោយស្វ័យប្រវត្តិ។</p>}
       </section>
-      <button className="button-primary full-button place-order" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : 'បញ្ជាក់ការកុម្ម៉ង់'}</button><p className="secure-note">🔒 ចំនួនប្រាក់ត្រូវបានគណនាផ្ទៀងផ្ទាត់ពី order នៅលើ server។</p>
+      <button className="button-primary full-button place-order" type="submit" disabled={submitting}>{submitting ? 'កំពុងរក្សាទុក...' : 'បញ្ជាក់ការកុម្ម៉ង់'}</button>
     </div><aside className="order-summary checkout-summary"><h2>ការកុម្ម៉ង់របស់អ្នក</h2>{cart.map((item) => <div className="checkout-item" key={`${item._id}-${item.selectedColor}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /><div><b>{item.name}</b><small>{item.selectedColor ? `ពណ៌ ${item.selectedColor} · ` : ''}ចំនួន ${item.quantity}</small></div><b>{money(item.price * item.quantity)}</b></div>)}<div className="summary-line"><span>សរុបរង</span><b>{money(cartTotal)}</b></div>{coupon && <div className="summary-line discount-line"><span>កូដ {coupon.code} ({coupon.discountAmount ? money(coupon.discountAmount) : `${coupon.discountPercent}%`})</span><b>−{money(discount)}</b></div>}<div className="summary-line"><span>ដឹកជញ្ជូន</span><b>{shipping ? money(shipping) : 'ឥតគិតថ្លៃ'}</b></div><div className="summary-total"><span>សរុបត្រូវបង់</span><b>{money(cartTotal - discount + shipping)}</b></div><p className="secure-note">បង់ប្រាក់មានសុវត្ថិភាព · ទំនិញមានការធានា</p></aside></form>
   </main></TranslateTree>;
 }
