@@ -6,8 +6,8 @@ const productSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 160 },
     brand: { type: String, default: '', trim: true },
     category: { type: String, required: true, trim: true },
-    price: { type: Number, required: true, min: 0 },
-    oldPrice: { type: Number, min: 0 },
+    price: { type: Number, required: true, min: 0.05 },
+    oldPrice: { type: Number, min: 0.05 },
     image: { type: String, required: true, trim: true },
     images: {
       type: [{ type: String, trim: true }],
