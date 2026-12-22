@@ -63,7 +63,7 @@ function Navbar() {
 
   return (
     <TranslateTree><>
-      <div className="topline">ដឹកជញ្ជូនឥតគិតថ្លៃ សម្រាប់ការកុម្ម៉ង់លើស $300 <span>•</span> សេវាបម្រើ 7 ថ្ងៃក្នុងមួយសប្ដាហ៍</div>
+      <div className="topline">ដឹកជញ្ជូនឥតគិតថ្លៃ សម្រាប់ការកុម្ម៉ង់ចាប់ពី $300 <span>•</span> សេវាបម្រើ 7 ថ្ងៃក្នុងមួយសប្ដាហ៍</div>
       <header className="site-header">
         <Link className="brand" to="/" aria-label="PHONE KH homepage">
           <span className="brand-mark"><img src="/phonekh-favicon.jpg" alt="" /></span>

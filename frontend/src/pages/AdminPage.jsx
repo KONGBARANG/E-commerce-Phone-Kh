@@ -386,8 +386,8 @@ function AdminPage() {
       <label>ម៉ាក<input name="brand" required defaultValue={editingProduct?.brand || ''} /></label>
       <label>លេខសម្គាល់ SKU<input name="sku" defaultValue={editingProduct?.sku || ''} placeholder="ឧ. APP-IP16-256-BLK" /><small>ប្រើលេខខុសគ្នាសម្រាប់កំណែផលិតផលនីមួយៗ។</small></label>
       <label>ប្រភេទ<select name="category" defaultValue={editingProduct?.category || productCategory}><option value="Smartphone">ស្មាតហ្វូន</option><option value="Accessories">គ្រឿងបន្លាស់</option><option value="Chargers">ឆ្នាំងសាក</option></select></label>
-      <label>តម្លៃ ($)<input name="price" type="number" min="0" required defaultValue={editingProduct?.price || ''} /></label>
-      <label>តម្លៃដើម ($)<input name="oldPrice" type="number" min="0" defaultValue={editingProduct?.oldPrice || ''} /></label>
+      <label>តម្លៃ ($)<input name="price" type="number" min="0.05" step="0.01" required defaultValue={editingProduct?.price || ''} /></label>
+      <label>តម្លៃដើម ($)<input name="oldPrice" type="number" min="0.05" step="0.01" defaultValue={editingProduct?.oldPrice || ''} /></label>
       <label>ស្តុក<input name="stock" type="number" min="0" defaultValue={editingProduct?.stock ?? 1} required /></label>
       <fieldset className="admin-color-picker span-two">
         <legend>ពណ៌ដែលមាន <span>{selectedColors.length}/3</span></legend>

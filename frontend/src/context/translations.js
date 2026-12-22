@@ -1,6 +1,6 @@
 const translations = {
   'បិទសារកំហុស': 'Dismiss error',
-  'ដឹកជញ្ជូនឥតគិតថ្លៃ សម្រាប់ការកុម្ម៉ង់លើស $300': 'Free shipping on orders over $300',
+  'ដឹកជញ្ជូនឥតគិតថ្លៃ សម្រាប់ការកុម្ម៉ង់ចាប់ពី $300': 'Free shipping on orders of $300 or more',
   'ទំព័រដើម': 'Home',
   'ផលិតផល': 'Products',
   'ទំនិញ': 'Items',
@@ -130,7 +130,7 @@ const translations = {
   'អង្គផ្ទុកទិន្នន័យ': 'Storage',
   'ស្តុក': 'Stock',
   'ទិញឥឡូវនេះ': 'Buy now',
-  'ដឹកជញ្ជូនឥតគិតថ្លៃលើការកុម្ម៉ង់ $300 ឡើងទៅ': 'Free shipping on orders over $300',
+  'ដឹកជញ្ជូនឥតគិតថ្លៃលើការកុម្ម៉ង់ $300 ឡើងទៅ': 'Free shipping on orders of $300 or more',
   'ធានាផលិតផល 12 ខែ · អាចប្ដូរបានក្នុង 7 ថ្ងៃ': '12-month warranty · 7-day exchange',
   'ទំនិញដែលអ្នកជ្រើសរើស': 'Your selected items',
   'កន្ត្រកទំនិញ': 'Shopping cart',
