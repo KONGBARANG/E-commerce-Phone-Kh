@@ -41,7 +41,7 @@ const expireBakongOrder = async (orderId) => {
       paymentExpiresAt: { $lte: new Date() },
     },
     { $set: { status: 'Cancelled', refundStatus: 'NotRequired' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (order) await releaseOrderResources(order);
   return order;
@@ -136,7 +136,7 @@ const createOrder = async (req, res) => {
       const product = await Product.findOneAndUpdate(
         { _id: line.product, stock: { $gte: line.quantity } },
         { $inc: { stock: -line.quantity } },
-        { new: true }
+        { returnDocument: 'after' }
       );
       if (!product) throw Object.assign(new Error(`Insufficient stock for ${line.name}.`), { status: 409 });
       decremented.push(line);
@@ -248,7 +248,7 @@ const checkOrderPayment = async (req, res) => {
         paymentTransactionHash: String(transaction.hash || ''),
       },
     },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('-paymentMd5 -paymentQr').lean();
   if (paidOrder) return res.json(paidOrder);
   const currentOrder = await Order.findById(order._id).select('-paymentMd5 -paymentQr').lean();
