@@ -13,9 +13,10 @@ const getBakongConfig = () => {
 
 const createBakongQr = ({ amount, billNumber, expirationTimestamp }) => {
   const { account } = getBakongConfig();
+  const merchantName = process.env.BAKONG_MERCHANT_NAME?.trim() || 'PHONE KH';
   const qrResponse = new BakongKHQR().generateIndividual(new IndividualInfo(
     account,
-    'KONG BARANG',
+    merchantName,
     'Phnom Penh',
     {
       amount: Math.round(amount * 100) / 100,
@@ -59,6 +60,7 @@ const checkBakongTransaction = async (md5) => {
       cause: error,
     });
   }
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw Object.assign(new Error('Bakong could not verify this payment. Please try again.'), { status: 502 });
   }
@@ -66,7 +68,9 @@ const checkBakongTransaction = async (md5) => {
     throw Object.assign(new Error('Bakong returned an invalid payment verification response.'), { status: 502 });
   }
   if (Number(result.responseCode) !== 0) {
-    if (/not found|no transaction/i.test(String(result.responseMessage || ''))) return null;
+    const verificationMessage = String(result.responseMessage || result.message || '').trim();
+    const pendingTransaction = /not\s*found|no\s*(transaction|record)|not\s*exist|pending|unpaid/i.test(verificationMessage);
+    if (pendingTransaction || [1, 404].includes(Number(result.responseCode))) return null;
     throw Object.assign(new Error('Bakong could not verify this payment. Please try again.'), { status: 502 });
   }
   if (!result.data) {
