@@ -142,7 +142,21 @@ function SupportChatWidget({ user, theme }) {
             <div ref={messagesEndRef} />
           </div>
           <form className="support-chat-reply" onSubmit={sendMessage}>
-            <textarea aria-label="សរសេរសារទៅ Admin" value={draft} maxLength="5000" rows="2" required placeholder="សរសេរសាររបស់អ្នក..." onChange={(event) => setDraft(event.target.value)} />
+            <textarea
+              aria-label="សរសេរសារទៅ Admin"
+              value={draft}
+              maxLength="5000"
+              rows="2"
+              required
+              placeholder="សរសេរសាររបស់អ្នក..."
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+                  event.preventDefault();
+                  if (!sending && draft.trim()) event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
             <button className="button-primary" type="submit" disabled={sending || !draft.trim()}>{sending ? 'កំពុងផ្ញើ...' : 'ផ្ញើសារ'}</button>
           </form>
         </>}
