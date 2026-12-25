@@ -1720,6 +1720,12 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .receipt-modal p { margin: 5px 0 0; color: var(--muted); font-size: 9px; }
 .receipt-modal header button { width: 34px; height: 34px; flex: 0 0 auto; color: var(--ink); background: var(--canvas); border: 1px solid var(--line); border-radius: 7px; cursor: pointer; font-size: 18px; }
 .receipt-modal > img { width: 100%; height: 100%; min-height: 0; object-fit: contain; background: var(--canvas); border-radius: 7px; }
+.payment-confirmation-modal { width: min(440px, 100%); grid-template-rows: auto auto; }
+.payment-confirmation-details { display: grid; align-content: start; gap: 12px; }
+.payment-confirmation-details > div { display: flex; justify-content: space-between; gap: 12px; padding: 11px; background: var(--canvas); border: 1px solid var(--line); border-radius: 7px; }
+.payment-confirmation-details span { color: var(--muted); font-size: 10px; }
+.payment-confirmation-details b { color: var(--ink); font-size: 11px; }
+.payment-confirmation-details .button-primary { justify-self: start; }
 .app-container[data-theme='dark'] .receipt-required-note { color: #f0c77e; background: #302718; border-color: #4a3b20; }
 .app-container[data-theme='dark'] .receipt-view-button { color: #a9c7ff; background: #17283d; border-color: #294663; }
 @media (max-width: 760px) {
