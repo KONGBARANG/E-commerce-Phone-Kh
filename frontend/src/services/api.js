@@ -35,6 +35,9 @@ async function request(path, { method = 'GET', body, auth = false, cart = false 
     throw connectionError;
   }
   const data = await response.json().catch(() => null);
+  if (response.status === 204) {
+    throw new ApiError('Payment verification returned no response. Please refresh and try again.', 204);
+  }
   if (!response.ok) throw new ApiError(data?.message || `Request failed (${response.status}).`, response.status);
   return data;
 }

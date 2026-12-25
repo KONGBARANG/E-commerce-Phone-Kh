@@ -21,6 +21,19 @@ const calculateShipping = (subtotal, discount) => {
   return discountedSubtotal >= 1 && discountedSubtotal < 300 ? 2 : 0;
 };
 
+const isBakongTransactionMatchingOrder = (transaction, order) => {
+  const transactionCurrency = String(
+    transaction.currency || transaction.currencyCode || transaction.currencyCodeName || ''
+  ).toUpperCase();
+  const transactionAmount = transaction.amount ?? transaction.transactionAmount ?? transaction.amountInUsd;
+  const amountMatches = Number.isFinite(Number(transactionAmount))
+    && Math.round(Number(transactionAmount) * 100) === Math.round(order.total * 100);
+  const currencyMatches = !transactionCurrency
+    || transactionCurrency === 'USD'
+    || Number(transactionCurrency) === 840;
+  return amountMatches && currencyMatches;
+};
+
 const releaseOrderResources = async (order) => {
   await Promise.all([
     ...order.items.map((item) => Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })),
@@ -192,6 +205,7 @@ const createOrder = async (req, res) => {
 };
 
 const checkOrderPayment = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   const order = await Order.findOne({ orderNumber: req.params.orderNumber, user: req.user._id })
     .select('+paymentMd5 +paymentQr')
     .lean();
@@ -221,17 +235,8 @@ const checkOrderPayment = async (req, res) => {
     delete order.paymentMd5;
     return res.json(order);
   }
-  const configuredAccount = getBakongConfig().account.toLowerCase();
-  const transactionCurrency = String(transaction.currency || '').toUpperCase();
-  const amountMatches = Number.isFinite(Number(transaction.amount))
-    && Math.round(Number(transaction.amount) * 100) === Math.round(order.total * 100);
-  const currencyMatches = transactionCurrency === 'USD' || Number(transaction.currency) === 840;
-  if (
-    String(transaction.toAccountId || '').trim().toLowerCase() !== configuredAccount
-    || !amountMatches
-    || !currencyMatches
-  ) {
-    return res.status(409).json({ message: 'The Bakong transaction does not match this order amount and receiving account.' });
+  if (!isBakongTransactionMatchingOrder(transaction, order)) {
+    return res.status(409).json({ message: 'The Bakong transaction does not match this order amount or currency.' });
   }
   const paidOrder = await Order.findOneAndUpdate(
     {
@@ -441,6 +446,7 @@ module.exports = {
   cancelMyOrder,
   calculateShipping,
   checkOrderPayment,
+  isBakongTransactionMatchingOrder,
   expirePendingBakongOrders,
   markOrderRefundSent,
   confirmOrderRefundReceived,
