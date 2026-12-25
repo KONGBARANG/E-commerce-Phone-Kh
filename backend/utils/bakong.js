@@ -2,8 +2,27 @@ const { BakongKHQR, IndividualInfo, khqrData } = require('bakong-khqr');
 
 const bakongApiUrl = 'https://api-bakong.nbc.gov.kh/v1/check_transaction_by_md5';
 const transactionCache = new Map();
-const pendingCacheLifetimeMs = 5 * 60 * 1000;
 const paidCacheLifetimeMs = 5 * 60 * 1000;
+
+const sanitizeLogText = (value, token, md5) => {
+  let text = String(value || '');
+  if (token) text = text.split(token).join('[REDACTED]');
+  if (md5) text = text.replace(new RegExp(md5, 'gi'), '[REDACTED]');
+  return text.slice(0, 300);
+};
+
+const getUpstreamErrorMessage = (status) => {
+  if (status === 401 || status === 403) {
+    return `Bakong rejected the server API token (HTTP ${status}). Check BAKONG_TOKEN on the backend.`;
+  }
+  if (status === 429) {
+    return 'Bakong rate limit or quota reached (HTTP 429). Wait before checking this payment again.';
+  }
+  if (status >= 500) {
+    return `Bakong is temporarily unavailable (HTTP ${status}). Try checking this payment again later.`;
+  }
+  return `Bakong returned HTTP ${status} while checking this payment. Check the backend logs.`;
+};
 
 const getCachedTransaction = (md5) => {
   const cached = transactionCache.get(md5);
@@ -74,9 +93,27 @@ const checkBakongTransaction = async (md5) => {
   }
 
   if (response.status === 204) {
-    cacheTransaction(md5, null, pendingCacheLifetimeMs);
     return null;
   }
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    let responseBody;
+    try {
+      responseBody = await response.text();
+    } catch (error) {
+      responseBody = `Unable to read response body: ${error.message}`;
+    }
+    console.error('[Bakong] check_transaction_by_md5 failed', {
+      httpStatus: response.status,
+      statusText: sanitizeLogText(response.statusText, token, md5),
+      body: sanitizeLogText(responseBody, token, md5),
+    });
+    throw Object.assign(new Error(getUpstreamErrorMessage(response.status)), {
+      status: 502,
+      upstreamStatus: response.status,
+    });
+  }
+
   let result;
   try {
     result = await response.json();
@@ -86,23 +123,13 @@ const checkBakongTransaction = async (md5) => {
       cause: error,
     });
   }
-  if (response.status === 404) {
-    cacheTransaction(md5, null, pendingCacheLifetimeMs);
-    return null;
-  }
   if (!result || typeof result !== 'object') {
     throw Object.assign(new Error('Bakong returned an invalid payment verification response.'), { status: 502 });
   }
   if (Number(result.responseCode) !== 0) {
     const verificationMessage = String(result.responseMessage || result.message || '').trim();
-    const pendingTransaction = /not\s*found|no\s*(transaction|record)|not\s*exist|pending|unpaid|service\s*(is\s*)?(currently\s*)?unavailable/i.test(verificationMessage);
-    if (pendingTransaction || [1, 404].includes(Number(result.responseCode))) {
-      cacheTransaction(md5, null, pendingCacheLifetimeMs);
-      return null;
-    }
-    throw Object.assign(new Error('Bakong could not verify this payment. Please try again.'), { status: 502 });
-  }
-  if (!response.ok) {
+    const pendingTransaction = /not\s*found|no\s*(transaction|record)|not\s*exist|pending|unpaid/i.test(verificationMessage);
+    if (pendingTransaction || Number(result.responseCode) === 404) return null;
     throw Object.assign(new Error('Bakong could not verify this payment. Please try again.'), { status: 502 });
   }
   if (!result.data) {
