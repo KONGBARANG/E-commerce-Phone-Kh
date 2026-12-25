@@ -13,8 +13,10 @@
 body { background: var(--canvas); color: var(--ink); }
 html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .app-container { min-height: 100vh; display: flex; flex-direction: column; }
-.topline { min-height: 31px; display: flex; justify-content: center; align-items: center; gap: 10px; background: #10253c; color: #e7eef7; font-size: 11px; letter-spacing: .15px; }
-.topline span { color: #68e2bb; }
+.topline { min-height: 31px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 4px 12px; background: #10253c; color: #e7eef7; font-size: 11px; letter-spacing: .15px; text-align: center; line-height: 1.5; }
+.topline-info { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; }
+.topline-separator { color: #68e2bb; }
+.topline .demo-notice { margin: 0; padding: 2px 10px; color: #ffe29a; background: rgba(255, 190, 55, .12); border: 1px solid rgba(255, 190, 55, .32); border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.45; }
 .site-header { height: 80px; padding: 0 max(calc((100% - 1200px) / 2), 5.1%); display: flex; align-items: center; gap: 36px; background: #fff; border-bottom: 1px solid #edf0f4; }
 .brand { min-width: 165px; display: flex; align-items: center; gap: 9px; color: var(--ink); font-weight: 800; font-size: 18px; letter-spacing: -.8px; line-height: 1; }
 .brand-mark { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; overflow: hidden; color: white; background: var(--blue); border-radius: 11px 11px 11px 4px; font-size: 21px; font-weight: 800; }
@@ -844,6 +846,7 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 }
 @media (max-width: 760px) {
   .topline { min-height: 28px; font-size: 9px; }
+  .topline .demo-notice { font-size: 10px; }
   .product-category-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow: visible; }
   .product-category-tabs a { min-width: 0; min-height: 42px; flex-wrap: wrap; padding: 6px 8px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
   .hero-wrap { min-height: 0; grid-template-columns: 1fr; padding: 40px 6% 20px; }

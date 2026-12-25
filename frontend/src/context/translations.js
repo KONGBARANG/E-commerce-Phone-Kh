@@ -7,6 +7,7 @@ const translations = {
   'អំពីយើង': 'About',
   'ទំនាក់ទំនង': 'Contact',
   'សេវាបម្រើ 7 ថ្ងៃក្នុងមួយសប្ដាហ៍': 'Support 7 days a week',
+  'DEMO — សូមកុំធ្វើការបង់ប្រាក់ដើម្បីទិញទំនិញ សូមអរគុណ': 'DEMO — Please do not make payments to purchase. Thank you.',
   'ស្វែងរកផលិតផល': 'Search products',
   'ស្វែងរកទូរស័ព្ទ និងគ្រឿងបន្លាស់...': 'Search phones and accessories...',
   'ស្វែងរក': 'Search',
