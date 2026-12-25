@@ -342,7 +342,7 @@ export function OrderCompletePage() {
       for (let attempt = 0; attempt < 4; attempt += 1) {
         const updatedOrder = await verifyBakongPayment();
         if (updatedOrder?.paymentStatus === 'Paid' || updatedOrder?.status === 'Cancelled') break;
-        if (attempt < 3) await new Promise((resolve) => window.setTimeout(resolve, 5000));
+        if (attempt < 3) await new Promise((resolve) => window.setTimeout(resolve, 60000));
       }
     } finally {
       setCheckingPayment(false);
@@ -388,7 +388,7 @@ export function OrderCompletePage() {
     let active = true;
     let timeoutId;
     let delayIndex = 0;
-    const retryDelays = [5_000, 5_000, 5_000, 5_000, 5_000, 5_000, 60_000, 120_000];
+    const retryDelays = [30_000, 30_000, 60_000, 300_000, 300_000, 300_000];
     const verifyPayment = async () => {
       await verifyBakongPayment();
       if (active) {
@@ -468,7 +468,7 @@ export function OrderCompletePage() {
       <strong>{money(order.total)}</strong>
       <p>សូមពិនិត្យចំនួនប្រាក់ និងឈ្មោះទទួលប្រាក់ មុនបញ្ជាក់ការទូទាត់ក្នុងកម្មវិធីធនាគារ។</p>
       {order.paymentExpiresAt && <small>QR ផុតកំណត់៖ {new Date(order.paymentExpiresAt).toLocaleTimeString()}</small>}
-      <small>ស្ថានភាព៖ កំពុងរង់ចាំការទូទាត់។ 30 វិនាទីដំបូងពិនិត្យរៀងរាល់ 5 វិនាទី បន្ទាប់មករៀងរាល់ 1–2 នាទី។</small>
+      <small>ស្ថានភាព៖ កំពុងរង់ចាំការទូទាត់។ ប្រព័ន្ធពិនិត្យមុន 30–60 វិនាទី ហើយបន្ទាប់មករៀងរាល់ 5 នាទី។</small>
       <button className="button-primary" type="button" onClick={handlePaymentCheck} disabled={checkingPayment}>
         {checkingPayment ? 'កំពុងផ្ទៀងផ្ទាត់ការទូទាត់...' : 'ខ្ញុំបានបង់ប្រាក់រួច · ពិនិត្យឥឡូវ'}
       </button>
