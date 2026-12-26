@@ -304,12 +304,18 @@ function AdminPage() {
     }
   };
 
-  const removeOrder = async (orderNumber) => {
-    if (!window.confirm(`តើអ្នកប្រាកដថាចង់លុបការកុម្ម៉ង់ COD ${orderNumber} មែនទេ?`)) return;
+  const removeOrder = async (order) => {
+    const isCancelledUnpaid = order.status === 'Cancelled'
+      && order.paymentStatus === 'Unpaid'
+      && order.refundStatus === 'NotRequired';
+    const confirmation = isCancelledUnpaid
+      ? `តើអ្នកប្រាកដថាចង់លុបការកុម្ម៉ង់ ${order.orderNumber} ដែលបានបោះបង់ និងមិនទាន់បង់ប្រាក់មែនទេ?`
+      : `តើអ្នកប្រាកដថាចង់លុបការកុម្ម៉ង់ COD ${order.orderNumber} មែនទេ?`;
+    if (!window.confirm(confirmation)) return;
     try {
-      await deleteOrder(orderNumber);
+      await deleteOrder(order.orderNumber);
       await refreshAdmin();
-      setOrderNotice(`ការកុម្ម៉ង់ ${orderNumber} ត្រូវបានលុប។`);
+      setOrderNotice(`ការកុម្ម៉ង់ ${order.orderNumber} ត្រូវបានលុប។`);
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -598,7 +604,7 @@ function AdminPage() {
                   {order.status === 'Completed' && <small className="payment-verification-note">ដល់ទីតាំងហើយ · រង់ចាំ User បញ្ជាក់ទទួល</small>}
                   {order.status === 'Received' && <small className="refund-status complete">User បានបញ្ជាក់ទទួលទំនិញ</small>}
                 </td>
-                <td data-label="សកម្មភាព"><div className="admin-order-actions"><button className="table-action admin-print-button" type="button" onClick={() => setPrintRequest({ type: 'receipt', order })}>🖨 វិក្កយបត្រ</button>{order.payment === 'COD' && <button className="table-action" type="button" onClick={() => removeOrder(order.orderNumber)}>លុប COD</button>}</div></td>
+                <td data-label="សកម្មភាព"><div className="admin-order-actions"><button className="table-action admin-print-button" type="button" onClick={() => setPrintRequest({ type: 'receipt', order })}>🖨 វិក្កយបត្រ</button>{(order.payment === 'COD' || (order.status === 'Cancelled' && order.paymentStatus === 'Unpaid' && order.refundStatus === 'NotRequired')) && <button className="table-action" type="button" onClick={() => removeOrder(order)}>{order.payment === 'COD' ? 'លុប COD' : 'លុបការកុម្ម៉ង់'}</button>}</div></td>
               </tr>
             ))}</tbody>
           </table>
