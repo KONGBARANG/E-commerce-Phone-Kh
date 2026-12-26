@@ -21,6 +21,11 @@ const calculateShipping = (subtotal, discount) => {
   return discountedSubtotal >= 1 && discountedSubtotal < 300 ? 2 : 0;
 };
 
+const canAdminDeleteOrder = (order) => order.payment === 'COD'
+  || (order.status === 'Cancelled'
+    && order.paymentStatus === 'Unpaid'
+    && order.refundStatus === 'NotRequired');
+
 const isBakongTransactionMatchingOrder = (transaction, order) => {
   const transactionCurrency = String(
     transaction.currency || transaction.currencyCode || transaction.currencyCodeName || ''
@@ -319,13 +324,21 @@ const cancelMyOrder = async (req, res) => {
 const deleteAdminOrder = async (req, res) => {
   const order = await Order.findOne({ orderNumber: req.params.orderNumber });
   if (!order) return res.status(404).json({ message: 'Order not found.' });
-  if (order.payment !== 'COD') {
-    return res.status(403).json({ message: 'Administrators can delete COD orders only.' });
+  if (!canAdminDeleteOrder(order)) {
+    return res.status(403).json({ message: 'Administrators can delete COD orders or cancelled unpaid orders only.' });
   }
-  const deletedOrder = await Order.findOneAndDelete({ _id: order._id, payment: 'COD' });
+  const deleteFilter = order.payment === 'COD'
+    ? { _id: order._id, payment: 'COD' }
+    : {
+      _id: order._id,
+      status: 'Cancelled',
+      paymentStatus: 'Unpaid',
+      refundStatus: 'NotRequired',
+    };
+  const deletedOrder = await Order.findOneAndDelete(deleteFilter);
   if (!deletedOrder) return res.status(409).json({ message: 'This order has already been updated.' });
   if (['Pending', 'Processing'].includes(deletedOrder.status)) await releaseOrderResources(deletedOrder);
-  res.json({ message: 'COD order deleted.' });
+  res.json({ message: 'Order deleted.' });
 };
 
 const getAdminRefundQr = async (req, res) => {
@@ -444,6 +457,7 @@ const getAdminSummary = async (_req, res) => {
 
 module.exports = {
   cancelMyOrder,
+  canAdminDeleteOrder,
   calculateShipping,
   checkOrderPayment,
   isBakongTransactionMatchingOrder,
