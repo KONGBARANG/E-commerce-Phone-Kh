@@ -310,7 +310,15 @@ export function OrderCompletePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { refreshOrders } = useShop();
-  const [order, setOrder] = useState(location.state?.order || null);
+  const initialOrder = location.state?.order || null;
+  const [order, setOrder] = useState(initialOrder);
+  const [profileRedirectSeconds, setProfileRedirectSeconds] = useState(5 * 60);
+  const [loadingOrder, setLoadingOrder] = useState(!initialOrder || (
+    initialOrder.paymentProvider === 'BAKONG'
+    && initialOrder.paymentStatus !== 'Paid'
+    && initialOrder.status !== 'Cancelled'
+    && !initialOrder.paymentQr
+  ));
   const [error, setError] = useState('');
   const [creatingPdf, setCreatingPdf] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(false);
@@ -319,13 +327,23 @@ export function OrderCompletePage() {
   const paymentCheckInProgress = useRef(false);
   const paymentPollingStopped = useRef(false);
   const paymentConfirmationShown = useRef(false);
-  const qrOrderLoadId = useRef('');
+  const orderLoadRequest = useRef({ id: null, request: null });
   const orderPayment = order?.payment;
   const orderPaymentProvider = order?.paymentProvider;
   const orderPaymentStatus = order?.paymentStatus;
   const orderStatus = order?.status;
-  const orderCreatedAt = order?.createdAt;
   const hasCustomerAccount = Boolean(order?.user);
+  const needsOrderLoad = !order || (
+    orderPaymentProvider === 'BAKONG'
+    && orderPaymentStatus !== 'Paid'
+    && orderStatus !== 'Cancelled'
+    && !order.paymentQr
+  );
+  const shouldReturnToProfile = orderPayment === 'KHQR'
+    && orderPaymentProvider === 'BAKONG'
+    && orderPaymentStatus !== 'Paid'
+    && orderStatus !== 'Cancelled'
+    && hasCustomerAccount;
   useEffect(() => {
     paymentPollingStopped.current = false;
   }, [id]);
@@ -346,7 +364,8 @@ export function OrderCompletePage() {
       }
       return updatedOrder;
     } catch (requestError) {
-      if ([401, 403, 429, 502].includes(requestError.status)) {
+      const invalidCredentials = /Bakong rejected the server API token \(HTTP (401|403)\)/.test(requestError.message);
+      if ([401, 403].includes(requestError.status) || invalidCredentials) {
         paymentPollingStopped.current = true;
       }
       setError(requestError.message);
@@ -361,49 +380,46 @@ export function OrderCompletePage() {
     setError('');
     setCheckingPayment(true);
     try {
-      for (let attempt = 0; attempt < 4; attempt += 1) {
-        const updatedOrder = await verifyBakongPayment();
-        if (
-          paymentPollingStopped.current
-          || updatedOrder?.paymentStatus === 'Paid'
-          || updatedOrder?.status === 'Cancelled'
-        ) break;
-        if (attempt < 3) await new Promise((resolve) => window.setTimeout(resolve, 60000));
-      }
+      await verifyBakongPayment();
     } finally {
       setCheckingPayment(false);
     }
   };
   useEffect(() => {
-    if (
-      orderPayment !== 'KHQR'
-      || orderPaymentProvider !== 'BAKONG'
-      || orderPaymentStatus === 'Paid'
-      || orderStatus === 'Cancelled'
-      || !hasCustomerAccount
-      || !orderCreatedAt
-    ) return undefined;
-    const createdAt = new Date(orderCreatedAt).getTime();
-    if (!Number.isFinite(createdAt)) return undefined;
-    const redirectDelay = Math.max(0, createdAt + 10 * 60 * 1000 - Date.now());
-    const timeout = window.setTimeout(() => navigate('/account#orders', { replace: true }), redirectDelay);
-    return () => window.clearTimeout(timeout);
-  }, [hasCustomerAccount, navigate, orderCreatedAt, orderPayment, orderPaymentProvider, orderPaymentStatus, orderStatus]);
+    if (!shouldReturnToProfile) return undefined;
+    const redirectAt = Date.now() + 5 * 60 * 1000;
+    const interval = window.setInterval(() => {
+      const secondsRemaining = Math.max(0, Math.ceil((redirectAt - Date.now()) / 1000));
+      setProfileRedirectSeconds(secondsRemaining);
+      if (secondsRemaining === 0) {
+        window.clearInterval(interval);
+        navigate('/account#orders', { replace: true });
+      }
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [navigate, shouldReturnToProfile]);
   useEffect(() => {
-    const needsOrderLoad = !order || (
-      orderPaymentProvider === 'BAKONG'
-      && orderPaymentStatus !== 'Paid'
-      && orderStatus !== 'Cancelled'
-      && !order.paymentQr
-    );
-    if (!needsOrderLoad || qrOrderLoadId.current === id) return undefined;
-    qrOrderLoadId.current = id;
+    if (!needsOrderLoad) return undefined;
     let active = true;
-    fetchOrder(id)
-      .then((fetchedOrder) => { if (active) setOrder(fetchedOrder); })
-      .catch((requestError) => { if (active) setError(requestError.message); });
+    if (orderLoadRequest.current.id !== id) {
+      orderLoadRequest.current = { id, request: fetchOrder(id) };
+    }
+    orderLoadRequest.current.request
+      .then((fetchedOrder) => {
+        if (active) {
+          setOrder(fetchedOrder);
+          setError('');
+          setLoadingOrder(false);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setError(requestError.message);
+          setLoadingOrder(false);
+        }
+      });
     return () => { active = false; };
-  }, [id, order, orderPaymentProvider, orderPaymentStatus, orderStatus]);
+  }, [id, needsOrderLoad]);
   useEffect(() => {
     if (
       orderPayment !== 'KHQR'
@@ -413,19 +429,16 @@ export function OrderCompletePage() {
     ) return undefined;
     let active = true;
     let timeoutId;
-    let delayIndex = 0;
-    const retryDelays = [30_000, 30_000, 60_000, 300_000, 300_000, 300_000];
+    let completedChecks = 0;
     const verifyPayment = async () => {
-      if (paymentPollingStopped.current) return;
+      if (!active || paymentPollingStopped.current) return;
       await verifyBakongPayment();
       if (active && !paymentPollingStopped.current) {
-        timeoutId = window.setTimeout(
-          verifyPayment,
-          retryDelays[Math.min(delayIndex++, retryDelays.length - 1)],
-        );
+        completedChecks += 1;
+        timeoutId = window.setTimeout(verifyPayment, 5_000 * (completedChecks + 1));
       }
     };
-    verifyPayment();
+    timeoutId = window.setTimeout(verifyPayment, 5_000);
     return () => {
       active = false;
       window.clearTimeout(timeoutId);
@@ -484,7 +497,6 @@ export function OrderCompletePage() {
   return <TranslateTree><main className="empty-state order-complete order-complete-page">
     <section className="order-success-hero">
       <span className="complete-check" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><path d="m7.5 12.2 3 3L16.8 9" /></svg></span>
-      <span className="eyebrow">ការកុម្ម៉ង់ជោគជ័យ</span>
       <h1>សូមអរគុណសម្រាប់ការកុម្ម៉ង់!</h1>
       <p>{order?.paymentStatus !== 'Paid' ? 'សូមពិនិត្យទំនិញមុននឹងធ្វើការបង់ប្រាក់' : 'យើងបានទទួលការកុម្ម៉ង់របស់អ្នក ហើយកំពុងរៀបចំទំនិញ។'}</p>
       {order && <div className="order-success-number"><span>លេខកុម្ម៉ង់</span><b>{order.orderNumber}</b></div>}
@@ -507,17 +519,17 @@ export function OrderCompletePage() {
       <div className="bakong-qr"><QRCodeSVG value={order.paymentQr} size={240} level="M" includeMargin /></div>
       <strong>{money(order.total)}</strong>
       <p>សូមពិនិត្យចំនួនប្រាក់ និងឈ្មោះទទួលប្រាក់ មុនបញ្ជាក់ការទូទាត់ក្នុងកម្មវិធីធនាគារ។</p>
-      {order.paymentExpiresAt && <small>QR ផុតកំណត់៖ {new Date(order.paymentExpiresAt).toLocaleTimeString()}</small>}
-      <small>ស្ថានភាព៖ កំពុងរង់ចាំការទូទាត់។ ប្រព័ន្ធពិនិត្យមុន 30–60 វិនាទី ហើយបន្ទាប់មករៀងរាល់ 5 នាទី។</small>
+      {shouldReturnToProfile && <small aria-live="polite">ត្រឡប់ទៅ Profile ក្នុង៖ <strong>{`${Math.floor(profileRedirectSeconds / 60)}:${String(profileRedirectSeconds % 60).padStart(2, '0')}`}</strong></small>}
       <button className="button-primary" type="button" onClick={handlePaymentCheck} disabled={checkingPayment || verifyingPayment}>
         {checkingPayment || verifyingPayment ? 'កំពុងផ្ទៀងផ្ទាត់ការទូទាត់...' : 'ខ្ញុំបានបង់ប្រាក់រួច · ពិនិត្យឥឡូវ'}
       </button>
     </section>}
-    {order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && !order.paymentQr && <p className="form-error" role="alert">មិនអាចទាញ QR Bakong សម្រាប់ការកុម្ម៉ង់នេះបានទេ។ សូម refresh ទំព័រ ឬទាក់ទង Admin។</p>}
+    {loadingOrder && <p role="status">កំពុងទាញយកការកុម្ម៉ង់ និង QR Bakong...</p>}
+    {order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && !order.paymentQr && !loadingOrder && !error && <p className="form-error" role="alert">មិនអាចទាញ QR Bakong សម្រាប់ការកុម្ម៉ង់នេះបានទេ។ សូម refresh ទំព័រ ឬទាក់ទង Admin។</p>}
     {order?.paymentProvider === 'BAKONG' && order.paymentStatus === 'Paid' && <p className="bakong-payment-success">បានផ្ទៀងផ្ទាត់ការទូទាត់ជាមួយ Bakong រួចរាល់។</p>}
     {order?.status === 'Cancelled' && <p className="form-error">ការកុម្ម៉ង់នេះត្រូវបានបោះបង់ ព្រោះ QR បានផុតកំណត់ ឬអ្នកបានបោះបង់ការកុម្ម៉ង់។</p>}
     {order && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && <article className="order-purchase-summary" aria-label="ពិនិត្យទំនិញមុនបង់ប្រាក់">
-      <header><div><span className="eyebrow">ពិនិត្យការកុម្ម៉ង់</span><h2>ទំនិញក្នុងការកុម្ម៉ង់</h2></div><b>{order.items?.length || 0} ប្រភេទ</b></header>
+      <header><div><h2>ទំនិញក្នុងការកុម្ម៉ង់</h2></div><b>{order.items?.length || 0} ប្រភេទ</b></header>
       <div className="order-purchase-items">
         {order.items?.map((item, index) => <div className="order-purchase-item" key={`${item.product || item.name}-${index}`}>
           {item.image && <img src={item.image} alt={item.name} />}
@@ -801,6 +813,7 @@ export function ForgotPasswordPage() {
 
 export function AccountPage() {
   const { user, signOut, orders, loading, saveUserProfile, cancelOrder, confirmRefundReceived, confirmOrderReceived } = useShop();
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const [profileImageDraft, setProfileImageDraft] = useState(null);
   const profileImage = profileImageDraft && profileImageDraft.userId === user?.id
@@ -966,7 +979,7 @@ export function AccountPage() {
           <form className="profile-image-form" onSubmit={saveProfileImage}>
             <button className="profile-avatar-picker" type="button" onClick={() => profileImageInput.current?.click()} aria-label={profileImage ? 'ប្តូររូបភាពប្រវត្តិរូប' : 'ជ្រើសរើសរូបភាពប្រវត្តិរូប'} title="ចុចដើម្បីជ្រើសរើសរូបភាព">
               {profileImage ? <img src={profileImage} alt="" /> : <span>{String(user.name).charAt(0).toUpperCase()}</span>}
-              <span className="profile-avatar-overlay"><span aria-hidden="true">📷</span><small>{profileImage ? 'ប្តូររូប' : 'ដាក់រូប'}</small></span>
+              <span className="profile-avatar-overlay"><span aria-hidden="true">📷</span>{!profileImage && <small>ដាក់រូប</small>}</span>
             </button>
             <input ref={profileImageInput} className="profile-image-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleProfileImageChange} tabIndex="-1" aria-label="ជ្រើសរើសរូបភាពប្រវត្តិរូប" />
             <small className="profile-image-hint">ចុចលើរូបក្នុងរង្វង់ដើម្បីជ្រើសរើសរូបថ្មី</small>
@@ -981,14 +994,21 @@ export function AccountPage() {
           <div className="account-menu">
             <span className="active"><svg className="account-menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>ទិដ្ឋភាពគណនី</span>
             {user.role === 'admin' && <Link className="account-admin-link" to="/admin"><svg className="account-menu-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1" /><rect x="13" y="3" width="8" height="5" rx="1" /><rect x="13" y="10" width="8" height="11" rx="1" /><rect x="3" y="13" width="8" height="8" rx="1" /></svg>ផ្ទាំងគ្រប់គ្រង Admin<span aria-hidden="true"></span></Link>}
-            <button onClick={async () => { await signOut(); navigate('/'); }}>ចាកចេញ</button>
+            <button onClick={async () => {
+              const confirmation = language === 'en'
+                ? 'Are you sure you want to sign out of your account?'
+                : 'តើអ្នកប្រាកដថាចង់ចាកចេញពីគណនីមែនទេ?';
+              if (!window.confirm(confirmation)) return;
+              await signOut();
+              navigate('/');
+            }}>ចាកចេញ</button>
           </div>
         </aside>
         <section className="account-orders" id="orders">
           <div className="section-heading"><div><h2>ការកុម្ម៉ង់របស់ខ្ញុំ</h2><p>តាមដាន និងមើលប្រវត្តិការទិញរបស់អ្នក</p></div><Link className="text-link" to="/products">ទិញទំនិញ</Link></div>
           {cancellationNotice && <p className="success-box" role="status">{cancellationNotice}</p>}
           {cancellationError && !cancellationOrder && <p className="form-error" role="alert">{cancellationError}</p>}
-          {orders.length ? orders.map((order) => <div className="account-order" key={order._id}><div><small>លេខកុម្ម៉ង់</small><b>{order.orderNumber}</b></div><div><small>កាលបរិច្ឆេទ</small><b>{new Date(order.createdAt).toLocaleDateString()}</b></div><div><small>សរុប</small><b>{money(order.total)}</b></div><span className="status-pill">{order.status === 'Pending' ? 'រង់ចាំ' : order.status === 'Processing' ? 'កំពុងរៀបចំ' : order.status === 'Completed' ? 'ដល់ទីតាំង · រង់ចាំទទួល' : order.status === 'Received' ? 'បានទទួលទំនិញ' : 'បានបោះបង់'}</span><span className={`refund-status ${order.paymentStatus === 'Paid' ? 'complete' : ''}`}>{order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់ប្រាក់'}</span>{order.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status === 'Pending' && <Link className="table-action account-cancel-button" to={`/order-complete/${order.orderNumber}`}>បន្តទូទាត់ Bakong</Link>}{order.status === 'Completed' && <button className="button-primary refund-received-button" type="button" disabled={receiptConfirmationOrder === order.orderNumber} onClick={() => acknowledgeOrderReceived(order.orderNumber)}>{receiptConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលទំនិញ'}</button>}{order.refundStatus === 'Requested' && <span className="refund-status">កំពុងរង់ចាំ Admin បាញ់ប្រាក់</span>}{['Sent', 'Completed'].includes(order.refundStatus) && <><span className="refund-status">Admin បានបាញ់ប្រាក់ · សូមពិនិត្យគណនី</span><button className="button-primary refund-received-button" type="button" disabled={refundConfirmationOrder === order.orderNumber} onClick={() => acknowledgeRefund(order.orderNumber)}>{refundConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលប្រាក់'}</button></>}{order.refundStatus === 'Received' && <span className="refund-status complete">បានទទួលប្រាក់សងវិញ</span>}{['Pending', 'Processing'].includes(order.status) && <button className="table-action account-cancel-button" type="button" onClick={() => { setCancellationOrder(order); setCancellationError(''); setCancellationNotice(''); }}>បោះបង់ការកុម្ម៉ង់</button>}</div>) : null}
+          {orders.length ? orders.map((order) => <div className="account-order" key={order._id}><div><small>លេខកុម្ម៉ង់</small><b>{order.orderNumber}</b></div><div><small>កាលបរិច្ឆេទ</small><b>{new Date(order.createdAt).toLocaleDateString()}</b></div><div><small>សរុប</small><b>{money(order.total)}</b></div><span className="status-pill">{order.status === 'Pending' ? 'រង់ចាំ' : order.status === 'Processing' ? 'កំពុងរៀបចំ' : order.status === 'Completed' ? 'ដល់ទីតាំង · រង់ចាំទទួល' : order.status === 'Received' ? 'បានទទួលទំនិញ' : 'បានបោះបង់'}</span><span className={`refund-status ${order.paymentStatus === 'Paid' ? 'complete' : ''}`}>{order.paymentStatus === 'Paid' ? 'បានបង់ប្រាក់' : 'មិនទាន់បង់ប្រាក់'}</span>{order.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status === 'Pending' && <Link className="table-action account-cancel-button" to={`/order-complete/${order.orderNumber}`} state={{ order }}>បន្តទូទាត់ Bakong</Link>}{order.status === 'Completed' && <button className="button-primary refund-received-button" type="button" disabled={receiptConfirmationOrder === order.orderNumber} onClick={() => acknowledgeOrderReceived(order.orderNumber)}>{receiptConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលទំនិញ'}</button>}{order.refundStatus === 'Requested' && <span className="refund-status">កំពុងរង់ចាំ Admin បាញ់ប្រាក់</span>}{['Sent', 'Completed'].includes(order.refundStatus) && <><span className="refund-status">Admin បានបាញ់ប្រាក់ · រង់ចាំ User បញ្ជាក់</span><button className="button-primary refund-received-button" type="button" disabled={refundConfirmationOrder === order.orderNumber} onClick={() => acknowledgeRefund(order.orderNumber)}>{refundConfirmationOrder === order.orderNumber ? 'កំពុងបញ្ជាក់...' : 'បញ្ជាក់ថាបានទទួលប្រាក់'}</button></>}{order.refundStatus === 'Received' && <span className="refund-status complete">បានទទួលប្រាក់សងវិញ</span>}{['Pending', 'Processing'].includes(order.status) && <button className="table-action account-cancel-button" type="button" onClick={() => { setCancellationOrder(order); setCancellationError(''); setCancellationNotice(''); }}>បោះបង់ការកុម្ម៉ង់</button>}</div>) : null}
           {!orders.length && <p className="account-orders-empty">មិនទាន់មានការកុម្ម៉ង់ទេ។</p>}
           <div className="account-message-threads">
             <div className="section-heading"><div><h2>សាររបស់ខ្ញុំ</h2><p>សំណើដែលអ្នកបានផ្ញើ និងចម្លើយពី PHONE KH</p></div><Link className="text-link" to="/contact">ផ្ញើសារថ្មី</Link></div>
