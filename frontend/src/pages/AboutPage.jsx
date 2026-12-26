@@ -4,17 +4,14 @@ import { getProductImageUrl } from '../utils/productImage';
 
 const serviceHighlights = [
   {
-    number: '01',
     title: 'ជ្រើសរើសដោយយកចិត្តទុកដាក់',
     description: 'យើងផ្ដោតលើផលិតផលដែលមានប្រភពច្បាស់លាស់ និងព័ត៌មានលម្អិតងាយយល់។',
   },
   {
-    number: '02',
     title: 'តម្លៃសមរម្យ និងច្បាស់លាស់',
     description: 'ស្វែងរកទូរស័ព្ទ និងគ្រឿងបន្លាស់តាមតម្រូវការ ដោយងាយស្រួលប្រៀបធៀប។',
   },
   {
-    number: '03',
     title: 'ជួយអ្នកគ្រប់ដំណាក់កាល',
     description: 'ក្រុមការងាររបស់យើងត្រៀមឆ្លើយសំណួរ និងជួយអ្នកមុននិងក្រោយពេលទិញ។',
   },
@@ -52,22 +49,20 @@ function AboutPage() {
               <div><small>PHONE KH</small><h2>អ្វីដែលយើងយកចិត្តទុកដាក់</h2></div>
             </div>
             <div className="about-promise-list">
-              <div><span>✓</span><p>ព័ត៌មានផលិតផលច្បាស់លាស់</p></div>
-              <div><span>✓</span><p>ជម្រើសងាយស្រួលសម្រាប់អ្នក</p></div>
-              <div><span>✓</span><p>សេវាកម្មដោយយកចិត្តទុកដាក់</p></div>
+              <div><p>ព័ត៌មានផលិតផលច្បាស់លាស់</p></div>
+              <div><p>ជម្រើសងាយស្រួលសម្រាប់អ្នក</p></div>
+              <div><p>សេវាកម្មដោយយកចិត្តទុកដាក់</p></div>
             </div>
           </aside>
         </section>
 
         <section className="content-wrap about-service-section">
           <div className="about-section-heading">
-            <span className="eyebrow">PHONE KH</span>
             <h2>សេវាកម្មដែលគិតពីអ្នក</h2>
           </div>
           <div className="about-cards">
             {serviceHighlights.map((highlight) => (
-              <article className="about-service-card" key={highlight.number}>
-                <span>{highlight.number}</span>
+              <article className="about-service-card" key={highlight.title}>
                 <h3>{highlight.title}</h3>
                 <p>{highlight.description}</p>
               </article>

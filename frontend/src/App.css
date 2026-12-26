@@ -85,6 +85,8 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .account-link { gap: 10px; padding: 5px 12px 5px 6px; border-radius: 999px; }
 .account-link.has-account { background: linear-gradient(135deg, #fff, #f8faff); border-color: #dce7f7; }
 .account-link:focus-visible { outline: 2px solid #77a9ff; outline-offset: 2px; }
+.cart-link,
+.cart-link:hover { border-color: transparent; background: transparent; }
 .header-action-icon { position: relative; width: 35px; height: 35px; flex: 0 0 35px; display: grid; place-items: center; color: var(--blue); background: #eff5ff; border-radius: 9px; }
 .header-action-icon svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .header-action-icon img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
@@ -611,7 +613,6 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .about-promise h2 { margin: 2px 0 0; font-size: 15px; }
 .about-promise-list { display: grid; gap: 13px; padding-top: 17px; }
 .about-promise-list > div { display: flex; align-items: center; gap: 9px; }
-.about-promise-list > div > span { width: 20px; height: 20px; flex: 0 0 20px; display: grid; place-items: center; color: #16835d; background: #e5f7ef; border-radius: 50%; font-size: 11px; font-weight: 800; }
 .about-promise-list p { margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.5; }
 .about-service-section { padding-block: 18px 30px; }
 .about-section-heading { max-width: 570px; margin: 0 auto 18px; text-align: center; }
@@ -620,8 +621,7 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .about-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .about-service-card { min-height: 145px; padding: 17px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; transition: transform .18s, box-shadow .18s, border-color .18s; }
 .about-service-card:hover { transform: translateY(-3px); border-color: #c8dafa; box-shadow: 0 10px 24px rgba(25,49,83,.08); }
-.about-service-card > span { color: var(--blue); font-size: 11px; font-weight: 800; letter-spacing: 1px; }
-.about-service-card h3 { margin: 9px 0 6px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+.about-service-card h3 { margin: 0 0 6px; color: var(--ink); font-size: 14px; line-height: 1.5; }
 .about-service-card p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
 .about-cta { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 8px; padding: 20px 24px; color: #fff; background: linear-gradient(110deg, #142d4b, #1d4167); border-radius: 11px; }
 .about-cta .eyebrow { color: #96bfff; font-size: 10px; }
@@ -1094,6 +1094,8 @@ html[data-theme='dark'], body[data-theme='dark'] { background: #080f19; }
 .app-container[data-theme='dark'] .icon-link:hover,
 .app-container[data-theme='dark'] .theme-picker summary:hover,
 .app-container[data-theme='dark'] .theme-picker-control:hover { background: #263b52; }
+.app-container[data-theme='dark'] .cart-link,
+.app-container[data-theme='dark'] .cart-link:hover { border-color: transparent; background: transparent; }
 .app-container[data-theme='dark'] .account-link.has-account { color: var(--ink); background: linear-gradient(135deg, #17283b, #101c2b); border-color: #2a405a; }
 .app-container[data-theme='dark'] .account-link.has-account:hover { background: linear-gradient(135deg, #203751, #17283b); border-color: #3a5b80; }
 .app-container[data-theme='dark'] .account-action-copy small { color: #a4b4c8; }
