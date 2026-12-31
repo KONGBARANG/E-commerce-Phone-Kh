@@ -29,7 +29,6 @@ function HomePage() {
             <span className="hero-title-line">សូមស្វាគមន៍មកកាន់</span>
             <span className="hero-title-line hero-title-highlight">PHONE<em> KH</em></span>
           </h1>
-          <div className="hero-buttons"><Link className="button-primary" to="/phones">ទិញទំនិញឥឡូវនេះ</Link><Link className="text-link" to="/about">ស្វែងយល់បន្ថែម</Link></div>
         </div>
         <div className="hero-art">
           <div className="hero-orbit" />
