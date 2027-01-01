@@ -11,6 +11,7 @@ function HomePage() {
   const featured = [...phones].sort((first, second) => Number(second.price) - Number(first.price)).slice(0, 4);
   const chargers = products.filter((product) => product.category?.toLowerCase() === 'chargers');
   const [featuredPhoneIndex, setFeaturedPhoneIndex] = useState(0);
+  const [showDevelopmentNotice, setShowDevelopmentNotice] = useState(true);
   const featuredPhone = phones.length ? phones[featuredPhoneIndex % phones.length] : null;
 
   useEffect(() => {
@@ -21,6 +22,11 @@ function HomePage() {
     return () => window.clearInterval(intervalId);
   }, [phones.length]);
 
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => setShowDevelopmentNotice(false), 5000);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
   return (
     <TranslateTree><main>
       <section className="hero-wrap">
@@ -29,6 +35,10 @@ function HomePage() {
             <span className="hero-title-line">សូមស្វាគមន៍មកកាន់</span>
             <span className="hero-title-line hero-title-highlight">PHONE<em> KH</em></span>
           </h1>
+          {showDevelopmentNotice && <div className="hero-development-alert" role="alert">
+            <span className="hero-development-alert-icon" aria-hidden="true">⚠️</span>
+            <div><strong>សេចក្តីជូនដំណឹង</strong><p>គេហទំព័រនេះកំពុងស្ថិតក្នុងដំណាក់កាលអភិវឌ្ឍន៍។ ផលិតផលភាគច្រើនអស់ស្តុក សូមកុំធ្វើការទិញ។</p></div>
+          </div>}
         </div>
         <div className="hero-art">
           <div className="hero-orbit" />
@@ -47,7 +57,7 @@ function HomePage() {
 
       <section className="category-section content-wrap">
         <div className="section-heading"><div><h2>ស្វែងរកទូរស័ព្ទតាមម៉ូដែល</h2></div><Link className="text-link" to="/phones">មើលទាំងអស់</Link></div>
-        {loading ? <p className="loading-note">កំពុងទាញបញ្ជីទូរស័ព្ទ...</p> : phones.length ? <div className="phone-carousel" aria-label="បញ្ជីម៉ូដែលទូរស័ព្ទ">
+        {loading ? <p className="loading-note">រង់ចាំបន្តិច...</p> : phones.length ? <div className="phone-carousel" aria-label="បញ្ជីម៉ូដែលទូរស័ព្ទ">
           <div className="phone-carousel-track">
             {[false, true].map((duplicate) => <div className="phone-carousel-group" aria-hidden={duplicate || undefined} key={duplicate ? 'duplicate' : 'products'}>
               {phones.map((product) => <Link className="phone-carousel-card" to={`/products/${product._id}`} tabIndex={duplicate ? -1 : undefined} key={`${duplicate ? 'duplicate-' : ''}${product._id}`}>
@@ -61,12 +71,12 @@ function HomePage() {
 
       <section className="charger-section content-wrap">
         <div className="section-heading"><div><h2>ឆ្នាំងសាក និងអាដាប់ទ័រ</h2></div><Link className="text-link" to="/products?category=Chargers">មើលឆ្នាំងសាក</Link></div>
-        {loading ? <p className="loading-note">កំពុងទាញបញ្ជីឆ្នាំងសាក...</p> : chargers.length ? <div className="products-grid">{chargers.slice(0, 4).map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="charger-empty"><span aria-hidden="true">ϟ</span><p>ឆ្នាំងសាកថ្មីៗនឹងបង្ហាញនៅទីនេះ។</p></div>}
+        {loading ? <p className="loading-note">រង់ចាំបន្តិច...</p> : chargers.length ? <div className="products-grid">{chargers.slice(0, 4).map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="charger-empty"><span aria-hidden="true">ϟ</span><p>ឆ្នាំងសាកថ្មីៗនឹងបង្ហាញនៅទីនេះ។</p></div>}
       </section>
 
       <section className="featured-section content-wrap">
         <div className="section-heading"><div><h2>ទូរស័ព្ទពេញនិយមតម្លៃខ្ពស់</h2></div><Link className="text-link" to="/phones">មើលទូរស័ព្ទទាំងអស់</Link></div>
-        {loading ? <p className="loading-note">កំពុងទាញផលិតផលពី Database...</p> : featured.length ? <div className="products-grid">{featured.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <p className="loading-note">មិនមានផលិតផលក្នុង Database នៅឡើយទេ។</p>}
+        {loading ? <p className="loading-note">រង់ចាំបន្តិច...</p> : featured.length ? <div className="products-grid">{featured.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <p className="loading-note">មិនមានផលិតផលក្នុង Database នៅឡើយទេ។</p>}
       </section>
 
       {!user && <section className="promo-banner content-wrap"><div><span>PHONE KH MEMBER</span><h2>ទទួលបានបទពិសោធន៍<br />ទិញទំនិញកាន់តែប្រសើរ</h2><p>ចូលរួមជាមួយយើង ដើម្បីទទួលបានព័ត៌មានថ្មីៗ និងការផ្ដល់ជូនពិសេស។</p><Link className="button-light" to="/register">បង្កើតគណនីឥឡូវនេះ</Link></div><div className="promo-art">PHONE<br /><strong>KH</strong></div></section>}

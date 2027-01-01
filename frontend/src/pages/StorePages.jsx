@@ -94,22 +94,14 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
     return matches;
   }, [products, keyword, category, sort]);
 
-  const update = (key, value) => {
-    const next = new URLSearchParams(params);
-    if (value === 'all' || !value) next.delete(key);
-    else next.set(key, value);
-    setParams(next);
-  };
   const clearFilters = () => {
     const next = new URLSearchParams();
     if (keyword) next.set('q', keyword);
     setParams(next);
   };
-  const categoryTitle = category === 'Smartphone' ? 'ទូរស័ព្ទ' : category === 'Chargers' ? 'ឆ្នាំងសាក' : category === 'Accessories' ? 'គ្រឿងបន្លាស់' : 'ផលិតផលទាំងអស់';
 
   return (
     <TranslateTree><main className="content-wrap listing-page">
-      {!search && <PageIntro title={categoryTitle} description="" />}
       {!search && <nav className="product-category-tabs" aria-label="ប្រភេទផលិតផល">
         <Link className={category === 'Smartphone' ? 'active' : ''} to="/phones">ទូរស័ព្ទ <span>{products.filter((product) => product.category === 'Smartphone').length}</span></Link>
         <Link className={category === 'Chargers' ? 'active' : ''} to="/chargers">ឆ្នាំងសាក <span>{products.filter((product) => product.category === 'Chargers').length}</span></Link>
@@ -118,10 +110,7 @@ export function ProductsPage({ search = false, categoryDefault = '' }) {
       </nav>}
       <div className="listing-layout">
         <section className="listing-results">
-          <div className="listing-toolbar"><span>បង្ហាញ <b>{filtered.length}</b> ផលិតផល</span><label>តម្រៀបតាម
-            <select value={sort} onChange={(event) => update('sort', event.target.value)}><option value="featured">ពេញនិយម</option><option value="price-asc">តម្លៃ៖ ទាបទៅខ្ពស់</option><option value="price-desc">តម្លៃ៖ ខ្ពស់ទៅទាប</option></select>
-          </label></div>
-          {loading ? <p className="loading-note">កំពុងទាញផលិតផលពី Database...</p> : filtered.length ? <div className="products-grid">{filtered.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="empty-state"><span>⌕</span><h2>មិនមានផលិតផលត្រូវនឹងការស្វែងរក</h2><p>សូមព្យាយាមប្ដូរពាក្យស្វែងរក ឬម៉ាករបស់អ្នក។</p><button className="button-primary" type="button" onClick={clearFilters}>សម្អាតតម្រង</button></div>}
+          {loading ? <p className="loading-note">រង់ចាំបន្តិច...</p> : filtered.length ? <div className="products-grid">{filtered.map((product) => <ProductCard key={product._id} product={product} addToCart={addToCart} />)}</div> : <div className="empty-state"><span>⌕</span><h2>មិនមានផលិតផលត្រូវនឹងការស្វែងរក</h2><p>សូមព្យាយាមប្ដូរពាក្យស្វែងរក ឬម៉ាករបស់អ្នក។</p><button className="button-primary" type="button" onClick={clearFilters}>សម្អាតតម្រង</button></div>}
         </section>
       </div>
     </main></TranslateTree>
@@ -132,7 +121,7 @@ export function ProductDetailsPage() {
   const { id } = useParams();
   const { products, addToCart, loading } = useShop();
   const product = products.find((item) => item._id === id);
-  if (loading) return <TranslateTree><main className="empty-state"><p className="loading-note">កំពុងទាញព័ត៌មានផលិតផល...</p></main></TranslateTree>;
+  if (loading) return <TranslateTree><main className="empty-state"><p className="loading-note">រង់ចាំបន្តិច...</p></main></TranslateTree>;
   if (!product) return <TranslateTree><div className="empty-state"><h2>រកមិនឃើញផលិតផល</h2><Link className="button-primary" to="/products">ត្រឡប់ទៅផលិតផល</Link></div></TranslateTree>;
   return <ProductDetails key={product._id} product={product} addToCart={addToCart} />;
 }
@@ -226,7 +215,7 @@ export function CartPage() {
 
   return (
     <TranslateTree><main className="content-wrap cart-page"><PageIntro title="កន្ត្រកទំនិញ"/>
-      {loading ? <p className="loading-note">កំពុងទាញកន្ត្រកពី Database...</p> : cart.length === 0 ? <div className="empty-state"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រករបស់អ្នកនៅទទេ</h2><p>ស្វែងរកផលិតផលដែលអ្នកចូលចិត្ត ហើយបន្ថែមចូលកន្ត្រក។</p><Link className="button-primary" to="/products">ចាប់ផ្ដើមទិញទំនិញ</Link></div> :
+      {loading ? <p className="loading-note">រង់ចាំបន្តិច...</p> : cart.length === 0 ? <div className="empty-state"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រករបស់អ្នកនៅទទេ</h2><p>ស្វែងរកផលិតផលដែលអ្នកចូលចិត្ត ហើយបន្ថែមចូលកន្ត្រក។</p><Link className="button-primary empty-cart-cta" to="/products">ចាប់ផ្ដើមទិញទំនិញ</Link></div> :
         <div className="cart-layout"><section className="cart-table"><div className="cart-table-head"><span>ផលិតផល</span><span>តម្លៃ</span><span>ចំនួន</span><span>សរុប</span></div>
           {cart.map((item) => <div className="cart-row" key={`${item._id}-${item.selectedColor}`}><div className="cart-product"><Link to={`/products/${item._id}`}><img src={getProductImageUrl(item.image, 320)} alt={item.name} /></Link><div><Link to={`/products/${item._id}`}><b>{item.name}</b></Link><small>{[item.brand, item.storage, item.selectedColor && `ពណ៌ ${item.selectedColor}`].filter(Boolean).join(' · ') || 'ផលិតផលមានគុណភាព'}</small><button type="button" className="remove-link" onClick={() => confirmRemove(item)}>ដកចេញ</button></div></div><span>{money(item.price)}</span><div className="quantity-picker"><button onClick={() => updateQuantity(item, item.quantity - 1)}>−</button><span>{item.quantity}</span><button onClick={() => updateQuantity(item, item.quantity + 1)}>＋</button></div><b>{money(item.price * item.quantity)}</b></div>)}
           <Link className="continue-link" to="/products">បន្តការទិញទំនិញ</Link>
@@ -287,7 +276,7 @@ export function CheckoutPage() {
       setSubmitting(false);
     }
   };
-  if (loading) return <TranslateTree><main className="empty-state checkout-empty"><p className="loading-note">កំពុងទាញព័ត៌មានពី Database...</p></main></TranslateTree>;
+  if (loading) return <TranslateTree><main className="empty-state checkout-empty"><p className="loading-note">រង់ចាំបន្តិច...</p></main></TranslateTree>;
   if (!cart.length) return <TranslateTree><main className="empty-state checkout-empty"><span className="empty-state-cart-icon"><CartIcon /></span><h2>កន្ត្រកទំនិញនៅទទេ</h2><Link className="button-primary" to="/products">ស្វែងរកផលិតផល</Link></main></TranslateTree>;
 
   return <TranslateTree><main className="content-wrap checkout-page"><PageIntro title="ទូទាត់ និងបញ្ជាទិញ" description="បំពេញព័ត៌មានដឹកជញ្ជូន និងជ្រើសរើសវិធីទូទាត់ដែលអ្នកពេញចិត្ត។" />
@@ -524,7 +513,7 @@ export function OrderCompletePage() {
         {checkingPayment || verifyingPayment ? 'កំពុងផ្ទៀងផ្ទាត់ការទូទាត់...' : 'ខ្ញុំបានបង់ប្រាក់រួច · ពិនិត្យឥឡូវ'}
       </button>
     </section>}
-    {loadingOrder && <p role="status">កំពុងទាញយកការកុម្ម៉ង់ និង QR Bakong...</p>}
+    {loadingOrder && <p role="status">រង់ចាំបន្តិច...</p>}
     {order?.paymentProvider === 'BAKONG' && order.paymentStatus !== 'Paid' && order.status !== 'Cancelled' && !order.paymentQr && !loadingOrder && !error && <p className="form-error" role="alert">មិនអាចទាញ QR Bakong សម្រាប់ការកុម្ម៉ង់នេះបានទេ។ សូម refresh ទំព័រ ឬទាក់ទង Admin។</p>}
     {order?.paymentProvider === 'BAKONG' && order.paymentStatus === 'Paid' && <p className="bakong-payment-success">បានផ្ទៀងផ្ទាត់ការទូទាត់ជាមួយ Bakong រួចរាល់។</p>}
     {order?.status === 'Cancelled' && <p className="form-error">ការកុម្ម៉ង់នេះត្រូវបានបោះបង់ ព្រោះ QR បានផុតកំណត់ ឬអ្នកបានបោះបង់ការកុម្ម៉ង់។</p>}
@@ -872,7 +861,7 @@ export function AccountPage() {
       setReplyingToContactMessage('');
     }
   };
-  if (loading) return <TranslateTree><main className="empty-state"><p className="loading-note">កំពុងទាញព័ត៌មានគណនីពី Database...</p></main></TranslateTree>;
+  if (loading) return <TranslateTree><main className="empty-state"><p className="loading-note">រង់ចាំបន្តិច...</p></main></TranslateTree>;
   if (!user) return <TranslateTree><main className="empty-state"><span className="account-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></span><h2>សូមចូលគណនីរបស់អ្នក</h2><p>ចូលគណនីដើម្បីមើលព័ត៌មាន និងប្រវត្តិការកុម្ម៉ង់។</p><Link className="button-primary" to="/login">ចូលគណនី</Link></main></TranslateTree>;
   const handleProfileImageChange = async (event) => {
     const file = event.target.files?.[0];
