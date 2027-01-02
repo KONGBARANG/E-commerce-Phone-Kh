@@ -132,13 +132,22 @@ function SupportChatWidget({ user, theme }) {
         <button type="button" className="support-chat-notification-close" aria-label="បិទការជូនដំណឹង" onClick={() => setNotification('')}>×</button>
       </aside>}
       {isOpen && <section className="support-chat-panel" role="dialog" aria-modal="false" aria-labelledby="support-chat-title">
-        <header><div><h2 id="support-chat-title">ជំនួយ PHONE KH</h2><p>ផ្ញើសារទៅកាន់ Admin</p></div><button type="button" aria-label="បិទ chat" onClick={closeChat}>×</button></header>
+        <header>
+          <div className="support-chat-header-avatar" aria-hidden="true"><img src="/phonekh-favicon.jpg" alt="" /></div>
+          <div className="support-chat-header-copy"><h2 id="support-chat-title">ជំនួយ PHONE KH</h2></div>
+        </header>
         {!user ? <div className="support-chat-login"><p>សូមចូលគណនី ដើម្បីផ្ញើសារ និងទទួលចម្លើយពី Admin។</p><Link className="button-primary" to="/login?next=/account">ចូលគណនី</Link></div> : <>
           <div className="support-chat-messages" aria-live="polite">
             {error && <p className="form-error" role="alert">{error}</p>}
-            {conversation.length ? conversation.map((message) => <article className={`support-chat-bubble ${message.authorRole === 'admin' ? 'admin' : 'customer'}`} key={message.id}>
-              <b>{message.authorRole === 'admin' ? 'PHONE KH · Admin' : 'អ្នក'}</b><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time><p>{message.body}</p>
-            </article>) : <p className="support-chat-empty">សួស្តី! តើអ្នកត្រូវការជំនួយអ្វី?</p>}
+            {conversation.length ? conversation.map((message) => <article className={`support-chat-bubble ${message.authorRole === 'admin' ? 'admin' : message.authorRole === 'system' ? 'system' : 'customer'}`} key={message.id}>
+              <b>{message.authorRole === 'admin' ? 'PHONE KH · Admin' : message.authorRole === 'system' ? 'សារពីប្រព័ន្ធ' : 'អ្នក'}</b><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time><p>{message.body}</p>
+            </article>) : <div className="support-chat-empty">
+              <div className="support-chat-empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z" /><path d="M8 11h8M8 14h5" /></svg>
+              </div>
+              <b>សួស្តី! មានអ្វីខ្ញុំជួយបាន?</b>
+              <p>សរសេរសំណួររបស់អ្នក ហើយក្រុមការងារ PHONE KH នឹងឆ្លើយតបឱ្យបានឆាប់។</p>
+            </div>}
             <div ref={messagesEndRef} />
           </div>
           <form className="support-chat-reply" onSubmit={sendMessage}>
@@ -157,7 +166,10 @@ function SupportChatWidget({ user, theme }) {
                 }
               }}
             />
-            <button className="button-primary" type="submit" disabled={sending || !draft.trim()}>{sending ? 'កំពុងផ្ញើ...' : 'ផ្ញើសារ'}</button>
+            <button className="button-primary support-chat-send" type="submit" aria-label={sending ? 'កំពុងផ្ញើសារ' : 'ផ្ញើសារ'} disabled={sending || !draft.trim()}>
+              {sending ? <span className="support-chat-send-loading" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z" /></svg>}
+              <span>{sending ? 'កំពុងផ្ញើ...' : 'ផ្ញើសារ'}</span>
+            </button>
           </form>
         </>}
       </section>}
@@ -210,7 +222,7 @@ function AppLayout() {
             <div><b>ការទិញទំនិញ</b><Link to="/products">ផលិតផលទាំងអស់</Link><Link to="/account">ប្រវត្តិការកុម្ម៉ង់</Link></div>
             <div><b>ទំនាក់ទំនង</b><span>ភ្នំពេញ, កម្ពុជា</span><span>+855 69 601 345</span><span>barangloso@gmail.com</span></div>
           </div>
-          <div className="footer-bottom">© 2026 PHONE KH. រក្សាសិទ្ធិគ្រប់យ៉ាង។ <span>ការទូទាត់មានសុវត្ថិភាព · KHQR · COD</span></div>
+          <div className="footer-bottom">© 2027 PHONE KH. រក្សាសិទ្ធិគ្រប់យ៉ាង។ <span>ការទូទាត់មានសុវត្ថិភាព · KHQR · COD</span></div>
         </footer></TranslateTree>
       </div>
     </ThemeContext.Provider>

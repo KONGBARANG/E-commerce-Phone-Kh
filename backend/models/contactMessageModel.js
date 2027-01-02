@@ -7,7 +7,7 @@ const contactMessageSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   replies: [{
     body: { type: String, required: true, trim: true, maxlength: 5000 },
-    authorRole: { type: String, enum: ['admin', 'customer'], required: true },
+    authorRole: { type: String, enum: ['admin', 'customer', 'system'], required: true },
     createdAt: { type: Date, default: Date.now },
   }],
   status: { type: String, enum: ['New', 'Read', 'Replied'], default: 'New' },
