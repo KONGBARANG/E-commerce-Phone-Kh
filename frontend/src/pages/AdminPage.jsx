@@ -81,6 +81,7 @@ function AdminPage() {
   const [orderNotice, setOrderNotice] = useState('');
   const [newOrdersCount, setNewOrdersCount] = useState(0);
   const [newUsersCount, setNewUsersCount] = useState(0);
+  const [userRoleTab, setUserRoleTab] = useState('customer');
   const [printRequest, setPrintRequest] = useState(null);
   const [receiptPreview, setReceiptPreview] = useState(null);
   const [refundPreview, setRefundPreview] = useState(null);
@@ -439,7 +440,7 @@ function AdminPage() {
   };
 
   const renderProducts = () => <section className="admin-panel">
-    <div className="panel-heading"><div><h2>គ្រប់គ្រងផលិតផល</h2><p>បែងចែកទូរស័ព្ទ ឆ្នាំងសាក និងគ្រឿងបន្លាស់ ដើម្បីគ្រប់គ្រងបានងាយ។</p></div><button className="button-primary" onClick={toggleProductForm}>{showForm ? 'បោះបង់' : `＋ បន្ថែម${productCategory === 'Smartphone' ? 'ទូរស័ព្ទ' : productCategory === 'Chargers' ? 'ឆ្នាំងសាក' : 'គ្រឿងបន្លាស់'}`}</button></div>
+    <div className="panel-heading"><div><h2>គ្រប់គ្រងផលិតផល</h2></div><button className="button-primary" onClick={toggleProductForm}>{showForm ? 'បោះបង់' : `＋ បន្ថែម${productCategory === 'Smartphone' ? 'ទូរស័ព្ទ' : productCategory === 'Chargers' ? 'ឆ្នាំងសាក' : 'គ្រឿងបន្លាស់'}`}</button></div>
     <nav className="admin-product-tabs" aria-label="ប្រភេទផលិតផលក្នុង Admin">
       {[['Smartphone', 'ទូរស័ព្ទ'], ['Chargers', 'ឆ្នាំងសាក'], ['Accessories', 'គ្រឿងបន្លាស់']].map(([value, label]) => (
         <button className={productCategory === value ? 'active' : ''} type="button" aria-pressed={productCategory === value} onClick={() => {
@@ -563,7 +564,6 @@ function AdminPage() {
       <div className="panel-heading">
         <div>
           <h2>ការកុម្ម៉ង់ទាំងអស់</h2>
-          <p>ផ្ទៀងផ្ទាត់បង្កាន់ដៃ KHQR មុនទទួលការទូទាត់ និងរៀបចំទំនិញ។ សងប្រាក់ត្រូវរង់ចាំ User បញ្ជាក់ការទទួល។</p>
         </div>
       </div>
       {orders.length ? (
@@ -623,7 +623,19 @@ function AdminPage() {
     }
   };
 
-  const renderUsers = () => <section className="admin-panel"><div className="panel-heading"><div><h2>អ្នកប្រើប្រាស់</h2><p>គណនី និងតួនាទីដែលបានរក្សាទុកក្នុង Database</p></div></div>{adminUsers.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ឈ្មោះ</th><th>អ៊ីមែល</th><th>ទូរស័ព្ទ</th><th>តួនាទី</th></tr></thead><tbody>{adminUsers.map((account) => <tr key={account.id}><td><b>{account.name}</b></td><td>{account.email}</td><td>{account.phone || '—'}</td><td><select className="status-select" value={account.role} disabled={account.id === user.id} onChange={(event) => changeUserRole(account.id, event.target.value)}><option value="customer">Customer</option><option value="admin">Admin</option></select></td></tr>)}</tbody></table></div> : <div className="admin-empty">មិនទាន់មានគណនីអ្នកប្រើប្រាស់ទេ។</div>}</section>;
+  const renderUsers = () => {
+    const customerCount = adminUsers.filter((account) => account.role === 'customer').length;
+    const adminCount = adminUsers.filter((account) => account.role === 'admin').length;
+    const visibleUsers = adminUsers.filter((account) => account.role === userRoleTab);
+
+    return <section className="admin-panel">
+      <div className="admin-product-tabs" role="group" aria-label="តម្រៀបតាមតួនាទី">
+        <button type="button" className={userRoleTab === 'customer' ? 'active' : ''} aria-pressed={userRoleTab === 'customer'} onClick={() => setUserRoleTab('customer')}>Customer <span>{customerCount}</span></button>
+        <button type="button" className={userRoleTab === 'admin' ? 'active' : ''} aria-pressed={userRoleTab === 'admin'} onClick={() => setUserRoleTab('admin')}>Admin <span>{adminCount}</span></button>
+      </div>
+      {visibleUsers.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>ឈ្មោះ</th><th>អ៊ីមែល</th><th>ទូរស័ព្ទ</th><th>តួនាទី</th></tr></thead><tbody>{visibleUsers.map((account) => <tr key={account.id}><td><b>{account.name}</b></td><td>{account.email}</td><td>{account.phone || '—'}</td><td><select className="status-select" value={account.role} disabled={account.id === user.id} onChange={(event) => changeUserRole(account.id, event.target.value)}><option value="customer">Customer</option><option value="admin">Admin</option></select></td></tr>)}</tbody></table></div> : <div className="admin-empty">{userRoleTab === 'customer' ? 'មិនទាន់មានគណនី Customer ទេ។' : 'មិនទាន់មានគណនី Admin ទេ។'}</div>}
+    </section>;
+  };
 
   const handleContactMessageRead = async (id) => {
     try {
@@ -661,12 +673,26 @@ function AdminPage() {
   const renderContactMessages = () => (
     <section className="admin-panel">
       <div className="panel-heading">
-        <div><h2>សំណើ និងសារពីអតិថិជន</h2><p>សារដែលបានផ្ញើតាមទំព័រទំនាក់ទំនង · មិនទាន់អាន {unreadContactMessages}</p></div>
+        <div><h2>សំណើ និងសារពីអតិថិជន</h2></div>
       </div>
       {adminContactMessages.length ? <div className="contact-message-list">{adminContactMessages.map((message) => (
         <article className={`contact-message-card ${message.status === 'New' ? 'unread' : ''}`} key={message._id}>
-          <header><div><h3>{message.name}</h3><a href={`mailto:${message.email}`}>{message.email}</a></div><div className="contact-message-meta"><span className={`contact-message-status ${message.status === 'New' ? 'new' : ''}`}>{message.status === 'New' ? 'ថ្មី · មិនទាន់អាន' : message.status === 'Replied' ? 'បានឆ្លើយតប' : 'បានអាន'}</span><time dateTime={message.createdAt}>{formatDate(message.createdAt)}</time></div></header>
-          <div className="contact-conversation"><div className="contact-conversation-entry"><b>សាររបស់ User</b><p>{message.message}</p></div>{message.replies?.map((reply, index) => <div className={`contact-conversation-entry ${reply.authorRole === 'admin' ? 'admin-reply' : 'customer-reply'}`} key={`${message._id}-${reply.createdAt || index}`}><b>{reply.authorRole === 'admin' ? 'ចម្លើយពី Admin' : 'សារឆ្លើយតបពី User'} · {formatDate(reply.createdAt)}</b><p>{reply.body}</p></div>)}</div>
+          <header><div><h3>{message.name}</h3><a href={`mailto:${message.email}`}>{message.email}</a></div><div className="contact-message-meta"><span className={`contact-message-status ${message.status === 'New' ? 'new' : ''}`}>{message.status === 'New' && <i aria-hidden="true" />} {message.status === 'New' ? 'ថ្មី · មិនទាន់អាន' : message.status === 'Replied' ? 'បានឆ្លើយតប' : 'បានអាន'}</span><time dateTime={message.createdAt}>{formatDate(message.createdAt)}</time></div></header>
+          <div className="contact-conversation">
+            <div className={`contact-conversation-entry ${message.status === 'New' ? 'unread' : ''}`}>
+              <b>សាររបស់ User{message.status === 'New' && <span className="contact-entry-unread">មិនទាន់អាន</span>}</b>
+              <p>{message.message}</p>
+            </div>
+            {message.replies?.map((reply, index) => {
+              const isUnreadCustomerReply = reply.authorRole === 'customer' && message.status === 'New';
+              const replyClass = reply.authorRole === 'admin' ? 'admin-reply' : reply.authorRole === 'system' ? 'system-reply' : 'customer-reply';
+              const replyLabel = reply.authorRole === 'admin' ? 'ចម្លើយពី Admin' : reply.authorRole === 'system' ? 'សារពីប្រព័ន្ធ' : 'សារឆ្លើយតបពី User';
+              return <div className={`contact-conversation-entry ${replyClass} ${isUnreadCustomerReply ? 'unread' : ''}`} key={`${message._id}-${reply.createdAt || index}`}>
+                <b>{replyLabel} · {formatDate(reply.createdAt)}{isUnreadCustomerReply && <span className="contact-entry-unread">មិនទាន់អាន</span>}</b>
+                <p>{reply.body}</p>
+              </div>;
+            })}
+          </div>
           <footer>{message.status === 'New' && <button className="table-action" type="button" onClick={() => handleContactMessageRead(message._id)}>សម្គាល់ថាបានអាន</button>}<button className="table-action danger" type="button" onClick={() => handleContactMessageDelete(message)}>លុបសារ</button></footer>
           {message.user ? <form className="contact-reply-form" onSubmit={(event) => handleContactMessageReply(event, message)}><label htmlFor={`reply-${message._id}`}>ឆ្លើយតបក្នុងគណនី User</label><textarea id={`reply-${message._id}`} value={contactReplyDrafts[message._id] || ''} maxLength="5000" rows="3" required placeholder="សរសេរចម្លើយរបស់អ្នក..." onChange={(event) => setContactReplyDrafts((current) => ({ ...current, [message._id]: event.target.value }))} onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
@@ -681,7 +707,7 @@ function AdminPage() {
 
   const paidOrders = orders.filter((order) => order.status !== 'Cancelled' && order.paymentStatus === 'Paid');
   const unpaidOrders = orders.filter((order) => order.status !== 'Cancelled' && order.paymentStatus !== 'Paid');
-  const renderReports = () => <div className="admin-report-page"><div className="panel-heading admin-report-heading"><div><h2>របាយការណ៍ហាង</h2><p>សរុបចំណូលពីការទូទាត់ដែលបានបញ្ជាក់ មិនរាប់បញ្ចូលការកុម្ម៉ង់ដែលបានបោះបង់។</p></div><button className="button-primary" type="button" onClick={() => setPrintRequest({ type: 'report', generatedAt: new Date() })}>🖨 បោះពុម្ពរបាយការណ៍</button></div><div className="admin-panels"><section className="admin-panel"><h2>សង្ខេបរបាយការណ៍</h2><p>ទិន្នន័យដែលបានគណនាពី MongoDB</p><div className="report-total"><span>ប្រាក់ចំណូលដែលបានទទួល</span><b>${sales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></div><div className="report-total"><span>ការទូទាត់បានបញ្ជាក់</span><b>{paidOrders.length}</b></div><div className="report-total"><span>ការកុម្ម៉ង់មិនទាន់ទូទាត់</span><b>{unpaidOrders.length}</b></div><div className="report-total"><span>ការកុម្ម៉ង់បានបញ្ចប់</span><b>{adminSummary?.completedCount || 0}</b></div><div className="report-total"><span>កំពុងដំណើរការ</span><b>{adminSummary?.processingCount || 0}</b></div></section><section className="admin-panel"><h2>ផលិតផលពេញនិយម</h2><p>តម្រៀបតាមចំនួនលក់ក្នុងការកុម្ម៉ង់</p>{products.slice(0, 5).map((product) => { const sold = orders.reduce((sum, order) => sum + (order.items || []).filter((item) => String(item.product) === product._id).reduce((n, item) => n + item.quantity, 0), 0); return <div className="report-product" key={product._id}><span>{product.name}</span><b>{sold} គ្រឿង</b></div>; })}</section></div></div>;
+  const renderReports = () => <div className="admin-report-page"><div className="panel-heading admin-report-heading"><div><h2>របាយការណ៍ហាង</h2></div><button className="button-primary" type="button" onClick={() => setPrintRequest({ type: 'report', generatedAt: new Date() })}>🖨 បោះពុម្ពរបាយការណ៍</button></div><div className="admin-panels"><section className="admin-panel"><h2>សង្ខេបរបាយការណ៍</h2><p>ទិន្នន័យដែលបានគណនាពី MongoDB</p><div className="report-total"><span>ប្រាក់ចំណូលដែលបានទទួល</span><b>${sales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b></div><div className="report-total"><span>ការទូទាត់បានបញ្ជាក់</span><b>{paidOrders.length}</b></div><div className="report-total"><span>ការកុម្ម៉ង់មិនទាន់ទូទាត់</span><b>{unpaidOrders.length}</b></div><div className="report-total"><span>ការកុម្ម៉ង់បានបញ្ចប់</span><b>{adminSummary?.completedCount || 0}</b></div><div className="report-total"><span>កំពុងដំណើរការ</span><b>{adminSummary?.processingCount || 0}</b></div></section><section className="admin-panel"><h2>ផលិតផលពេញនិយម</h2><p>តម្រៀបតាមចំនួនលក់ក្នុងការកុម្ម៉ង់</p>{products.slice(0, 5).map((product) => { const sold = orders.reduce((sum, order) => sum + (order.items || []).filter((item) => String(item.product) === product._id).reduce((n, item) => n + item.quantity, 0), 0); return <div className="report-product" key={product._id}><span>{product.name}</span><b>{sold} គ្រឿង</b></div>; })}</section></div></div>;
 
   const content = active.path === '/admin/products' ? renderProducts() : active.path === '/admin/orders' ? renderOrders() : active.path === '/admin/users' ? renderUsers() : active.path === '/admin/messages' ? renderContactMessages() : active.path === '/admin/reports' ? renderReports() : renderOverview();
   const printOrder = printRequest?.type === 'receipt' ? printRequest.order : null;

@@ -11,6 +11,10 @@ const createContactMessage = async (req, res) => {
     email: req.user.email,
     message: message.trim(),
     user: req.user._id,
+    replies: [{
+      body: 'សូមរង់ចាំការឆ្លើយតបពី Admin នាពេលឆាប់ៗនេះ។ អរគុណសម្រាប់ការគាំទ្រ។',
+      authorRole: 'system',
+    }],
   });
   res.status(201).json({ message: 'Your message has been sent to the PHONE KH team.', contactMessage });
 };

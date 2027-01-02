@@ -92,13 +92,14 @@ function Navbar() {
               if (user) fetchMySearchHistory().then((items) => setSearchHistory({ userId, items })).catch(() => {});
             }}
             onBlur={() => window.setTimeout(() => setSearchFocused(false), 150)}
-            placeholder="ស្វែងរក"
+            placeholder="ស្វែងរក..."
           />
           <button className="search-submit" type="submit" aria-label="ស្វែងរក">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="6.5" />
               <path d="m15.5 15.5 5 5" />
             </svg>
+            <span>ស្វែងរក</span>
           </button>
           {(query || (searchFocused && visibleSearchHistory.length > 0)) && (
             <div className="search-suggestions">
